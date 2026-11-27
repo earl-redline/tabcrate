@@ -19,6 +19,9 @@ on:
       videos_per_release:
         description: "Most videos to take from one release"
         default: "2"
+      dump_url:
+        description: "Optional: exact file link from data.discogs.com (blank = newest)"
+        default: ""
       dry_run:
         description: "Count only, don't write to the database"
         type: boolean
@@ -43,5 +46,6 @@ jobs:
           SAMPLE_PERCENT: ${{ inputs.sample_percent }}
           MAX_YEAR: ${{ inputs.max_year }}
           VIDEOS_PER_RELEASE: ${{ inputs.videos_per_release }}
+          DUMP_URL: ${{ inputs.dump_url }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python discogs_import.py
