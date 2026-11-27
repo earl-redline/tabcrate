@@ -160,6 +160,9 @@ export default function Digger({ records }: { records: DigRecord[] }) {
       <footer className="site-footer">
         <span>TabCrate</span>
         <Link href="/credits">Data credits</Link>
+        <span>
+          BPM and key data by <a href="https://getsongbpm.com">GetSongBPM</a>
+        </span>
       </footer>
     </>
   );

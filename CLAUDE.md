@@ -12,6 +12,7 @@ keep things simple, and keep this file up to date when decisions change.
 
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
+  Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
 - Supabase for the database and sign-in (not connected yet; draft schema in `supabase/schema.sql`).
 - No other dependencies. Avoid adding libraries unless they do real work.
 
@@ -26,7 +27,8 @@ keep things simple, and keep this file up to date when decisions change.
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
-- `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it).
+- `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
+  a second backlink sits in the homepage footer (`Digger.tsx`).
 - `src/lib/test-filtering.ts`: quick logic checks. Run `npx tsx src/lib/test-filtering.ts`.
 
 ## Decisions so far
