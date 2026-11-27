@@ -97,6 +97,7 @@ export const DEMO_RECORDS: DigRecord[] = [
     source: YT,
     themes: THEMES[m[1]] ?? [],
     youtubeId: null,
+    discogsReleaseId: null,
   })),
   ...TALK.map((t, i): DigRecord => ({
     id: `t${i}`,
@@ -113,5 +114,6 @@ export const DEMO_RECORDS: DigRecord[] = [
     key: null,
     themes: THEMES[t[1]] ?? [],
     youtubeId: null,
+    discogsReleaseId: null,
   })),
 ];
