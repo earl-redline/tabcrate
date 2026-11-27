@@ -1,0 +1,107 @@
+"use client";
+
+// The deck: turntable on the left, the current record's details and buttons on the right.
+
+import { useState } from "react";
+import { camelotLabel, keyName } from "@/lib/music";
+import type { DigRecord } from "@/lib/types";
+import ClearancePanel from "./ClearancePanel";
+import Player from "./Player";
+import Turntable, { deckVars } from "./Turntable";
+
+const youtubeLink = (r: DigRecord) =>
+  r.youtubeId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(r.youtubeId)}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.artist} ${r.title}`)}`;
+
+interface Props {
+  record: DigRecord | null;
+  isFavorite: boolean;
+  onDig: () => void;
+  onToggleFavorite: () => void;
+}
+
+export default function NowPlaying({ record: r, isFavorite, onDig, onToggleFavorite }: Props) {
+  const [copyLabel, setCopyLabel] = useState("Copy link");
+
+  async function copy() {
+    if (!r) return;
+    try {
+      await navigator.clipboard.writeText(youtubeLink(r));
+      setCopyLabel("Copied ✓");
+    } catch {
+      setCopyLabel("Couldn't copy");
+    }
+    setTimeout(() => setCopyLabel("Copy link"), 1600);
+  }
+
+  if (!r) {
+    return (
+      <section className="deck" style={deckVars(null)} aria-live="polite">
+        <Turntable record={null} />
+        <div>
+          <div className="now">Nothing spinning yet</div>
+          <div className="title">Set your filters, then dig.</div>
+          <p className="tag">
+            Filters stack: pick a genre, major or minor, a key and a BPM range together, or use any one alone. The
+            space bar digs too.
+          </p>
+          <div className="btns">
+            <button className="btn dig" onClick={onDig}>Dig</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const kn = keyName(r.key);
+  return (
+    <section className="deck" style={deckVars(r)} aria-live="polite">
+      <Turntable record={r} />
+      <div>
+        <div className="now">Now spinning</div>
+        <div className="title">{r.title}</div>
+        <div className="artist">{r.artist}</div>
+        <div className="meta">
+          <span className="pill">{r.year}</span>
+          <span className="pill">{r.genre}</span>
+          {r.styles.map((s) => (
+            <span className="pill" key={s}>{s}</span>
+          ))}
+          <span className="pill">{r.region}</span>
+          <span className="pill">{r.label}</span>
+          {r.themes.map((t) => (
+            <span className="pill theme" key={t}>{t}</span>
+          ))}
+        </div>
+        <div className="src">
+          Pulled from <b>{r.source}</b>
+        </div>
+        {r.kind === "music" && (
+          <div className="stats">
+            <div className={`stat${r.bpm == null ? " unknown" : ""}`}>
+              <b>{r.bpm ?? "?"}</b>
+              <span>{r.bpm == null ? "BPM unknown" : "BPM"}</span>
+            </div>
+            <div className={`stat${kn == null ? " unknown" : ""}`}>
+              <b>{kn ?? "?"}</b>
+              <span>{kn == null || !r.key ? "Key unknown" : `${r.key.mode === "maj" ? "Major" : "Minor"} · ${camelotLabel(r.key)}`}</span>
+            </div>
+          </div>
+        )}
+        <div className="btns">
+          <button className="btn dig" onClick={onDig}>Dig</button>
+          <button className={`btn ghost${isFavorite ? " fav" : ""}`} onClick={onToggleFavorite} aria-pressed={isFavorite}>
+            {isFavorite ? "♥ Favorited" : "♡ Favorite"}
+          </button>
+          <a className="btn ghost" href={youtubeLink(r)} target="_blank" rel="noopener noreferrer">
+            Listen on YouTube ↗
+          </a>
+          <button className="btn ghost" onClick={copy}>{copyLabel}</button>
+        </div>
+        <Player record={r} />
+        <ClearancePanel record={r} />
+      </div>
+    </section>
+  );
+}

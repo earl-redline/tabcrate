@@ -1,0 +1,62 @@
+// Shared shapes used across the site.
+
+/** "music" records have grooves; "talk" records are voices (spoken word, comedy, speeches...). */
+export type Kind = "music" | "talk";
+
+/** Which filter section is active in the left rail. */
+export type SectionId = "music" | "wild" | "talk";
+
+export type Mode = "maj" | "min";
+
+/** A musical key: root 0–11 (C=0, C#=1 ... B=11) plus major/minor. */
+export interface MusicalKey {
+  root: number;
+  mode: Mode;
+}
+
+/** One record (or voice clip) in the crate. */
+export interface DigRecord {
+  id: string;
+  kind: Kind;
+  artist: string;
+  title: string;
+  year: number;
+  genre: string;
+  styles: string[];
+  region: string;
+  label: string;
+  /** Where we found it, e.g. "YouTube (via Discogs)" or "Internet Archive". */
+  source: string;
+  /** null = not known yet. */
+  bpm: number | null;
+  /** null = not known yet. */
+  key: MusicalKey | null;
+  /** Cross-cutting themes used by the Wildcard section (Political, Religious...). */
+  themes: string[];
+  /** YouTube video id, when we have one. Without it we fall back to a YouTube search link. */
+  youtubeId: string | null;
+}
+
+/** Every filter group that is a set of chosen options. */
+export type ChipGroup =
+  | "genre"
+  | "style"
+  | "mode"
+  | "key"
+  | "talk"
+  | "theme"
+  | "type"
+  | "era"
+  | "region"
+  | "source";
+
+export interface FilterState {
+  chips: Record<ChipGroup, string[]>;
+  bpmMin: string;
+  bpmMax: string;
+  halfDouble: boolean;
+  compatibleKeys: boolean;
+  hideUnknown: boolean;
+}
+
+export type SortId = "random" | "bpm" | "new" | "old" | "artist";

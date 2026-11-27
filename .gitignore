@@ -1,0 +1,15 @@
+# dependencies
+/node_modules
+
+# Next.js build output
+/.next/
+/out/
+
+# environment variables: secrets live here, never commit them
+.env
+.env*.local
+
+# misc
+.DS_Store
+*.tsbuildinfo
+.vercel
