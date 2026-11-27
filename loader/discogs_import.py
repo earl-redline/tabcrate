@@ -33,7 +33,7 @@ from typing import Iterator
 
 from regions import region_for
 
-BUCKET = "https://discogs-data-dumps.s3.us-west-2.amazonaws.com"
+SITE = "https://data.discogs.com"
 SOURCE = "YouTube (via Discogs)"
 USER_AGENT = "TabCrateLoader/0.1 +https://tabcrate.vercel.app"
 
@@ -65,19 +65,19 @@ def env_int(name: str, default: int) -> int:
 
 
 def latest_dump_url() -> str:
-    """Find the newest releases dump by listing the public Discogs bucket."""
-    found: list[str] = []
+    """Find the newest releases dump on data.discogs.com (Discogs moved the dumps there in 2026;
+    the old S3 bucket now refuses access). Reads the year listing page and picks the newest file."""
     year = time.gmtime().tm_year
     for y in (year, year - 1):
-        url = f"{BUCKET}/?list-type=2&prefix=data/{y}/"
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}), timeout=60) as r:
-            text = r.read().decode()
-        found += re.findall(r"<Key>(data/\d{4}/discogs_\d{8}_releases\.xml\.gz)</Key>", text)
-        if found:
-            break
-    if not found:
-        sys.exit("Could not find a Discogs releases dump in the bucket listing.")
-    return f"{BUCKET}/{sorted(found)[-1]}"
+        listing = f"{SITE}/?prefix=" + urllib.parse.quote(f"data/{y}/", safe="")
+        req = urllib.request.Request(listing, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            page = r.read().decode(errors="replace")
+        names = sorted(set(re.findall(r"discogs_(\d{8})_releases\.xml\.gz", page)))
+        if names:
+            path = f"data/{y}/discogs_{names[-1]}_releases.xml.gz"
+            return f"{SITE}/?download=" + urllib.parse.quote(path, safe="")
+    sys.exit(f"No releases dump found on {SITE}. Pass an exact file link as the dump_url input.")
 
 
 YT_PATTERNS = [

@@ -54,7 +54,9 @@ keep things simple, and keep this file up to date when decisions change.
 - Unknown BPM/key shows "?" and is never invented.
 
 ## Data sources and rules
-- Discogs: monthly data dumps are CC0; the API is rate-limited (~60/min unauthenticated). Use dumps for the catalogue.
+- Discogs: monthly data dumps are CC0, now hosted at https://data.discogs.com (`?prefix=data%2FYYYY%2F` lists a year,
+  `?download=data%2FYYYY%2Fdiscogs_YYYYMMDD_releases.xml.gz` downloads; the old S3 bucket returns 403 since 2026).
+  The API is rate-limited (~60/min unauthenticated). Use dumps for the catalogue.
 - YouTube: play through the official embed; site must link YouTube's Terms (done on /credits). Default API quota is 10,000 units/day.
 - Data pipeline (all free): Discogs (records, genres, styles, YouTube links) -> MusicBrainz (links Discogs releases to
   recordings) -> AcousticBrainz dump (BPM + key, CC0, frozen since 2022; key accuracy varies by style) -> Deezer public
