@@ -1,67 +1,75 @@
--- TabCrate database (Supabase / Postgres). DRAFT for step 2: not applied yet.
--- Paste into Supabase: SQL Editor -> New query -> Run.
+-- TabCrate database (Supabase / Postgres).
+-- APPLIED on 2026-11-27 as migration "create_catalogue_and_favorites".
+-- Keep this file in sync with the live database when the schema changes.
 --
--- Design notes:
---  * records: one row per record or voice clip.
---  * tags: every filterable label (genre, style, dialogue type, theme...) lives in ONE table,
---    so new filters or themes are new rows, not new columns.
+-- Design:
+--  * records: one row per playable record or voice clip (one YouTube video = one record).
+--  * genres / styles / themes are text lists on each record, so a new style or theme is just a new word.
+--  * bpm / key are null when unknown; bpm_source / key_source say where a value came from
+--    (acousticbrainz, deezer, getsongbpm, user).
+--  * dig_order is a random number used for fast random digging.
 --  * favorites: per signed-in user.
 
-create table if not exists records (
-  id           bigint generated always as identity primary key,
-  kind         text not null check (kind in ('music', 'talk')),
-  artist       text not null,
-  title        text not null,
-  year         int,
-  region       text,
-  label        text,
-  source       text not null,               -- 'YouTube (via Discogs)', 'Internet Archive', ...
+create table public.records (
+  id                bigint generated always as identity primary key,
+  kind              text not null check (kind in ('music', 'talk')),
+  artist            text not null,
+  title             text not null,
+  release_title     text,
+  year              int,
+  country           text,
+  region            text,
+  label             text,
+  genres            text[] not null default '{}',
+  styles            text[] not null default '{}',
+  themes            text[] not null default '{}',
+  source            text not null,
+  youtube_id        text unique,
+  archive_id        text unique,
   discogs_release_id bigint,
-  youtube_id   text,
-  bpm          numeric(5,1),                -- null = unknown
-  key_root     smallint check (key_root between 0 and 11),
-  key_mode     text check (key_mode in ('maj', 'min')),
-  bpm_key_source text,                      -- 'getsongbpm', 'user', 'analysis'
-  created_at   timestamptz not null default now()
+  discogs_master_id  bigint,
+  musicbrainz_recording_id uuid,
+  deezer_track_id   bigint,
+  bpm               numeric(5,1) check (bpm is null or bpm between 20 and 300),
+  bpm_source        text,
+  key_root          smallint check (key_root between 0 and 11),
+  key_mode          text check (key_mode in ('maj', 'min')),
+  key_source        text,
+  dig_order         double precision not null default random(),
+  created_at        timestamptz not null default now(),
+  updated_at        timestamptz not null default now(),
+  check ((key_root is null) = (key_mode is null))
 );
 
-create table if not exists tags (
-  id    bigint generated always as identity primary key,
-  type  text not null check (type in ('genre', 'style', 'dialogue_type', 'theme')),
-  name  text not null,
-  unique (type, name)
-);
+create index records_kind_idx      on public.records (kind);
+create index records_year_idx      on public.records (year);
+create index records_bpm_idx       on public.records (bpm);
+create index records_key_idx       on public.records (key_root, key_mode);
+create index records_region_idx    on public.records (region);
+create index records_source_idx    on public.records (source);
+create index records_dig_order_idx on public.records (dig_order);
+create index records_genres_idx    on public.records using gin (genres);
+create index records_styles_idx    on public.records using gin (styles);
+create index records_themes_idx    on public.records using gin (themes);
+create index records_discogs_idx   on public.records (discogs_release_id);
+create index records_mbid_idx      on public.records (musicbrainz_recording_id);
 
-create table if not exists record_tags (
-  record_id bigint not null references records(id) on delete cascade,
-  tag_id    bigint not null references tags(id) on delete cascade,
-  primary key (record_id, tag_id)
-);
-
-create table if not exists favorites (
+create table public.favorites (
   user_id    uuid not null references auth.users(id) on delete cascade,
-  record_id  bigint not null references records(id) on delete cascade,
+  record_id  bigint not null references public.records(id) on delete cascade,
   created_at timestamptz not null default now(),
   primary key (user_id, record_id)
 );
+create index favorites_record_idx on public.favorites (record_id);
 
--- Speed up the common filters.
-create index if not exists records_kind_idx on records (kind);
-create index if not exists records_bpm_idx on records (bpm);
-create index if not exists records_key_idx on records (key_root, key_mode);
-create index if not exists records_year_idx on records (year);
-create index if not exists record_tags_tag_idx on record_tags (tag_id);
+alter table public.records   enable row level security;
+alter table public.favorites enable row level security;
 
--- Security: anyone can read the catalogue; only you (via the service key) can change it;
--- each user can only see and change their own favorites.
-alter table records enable row level security;
-alter table tags enable row level security;
-alter table record_tags enable row level security;
-alter table favorites enable row level security;
-
-create policy "catalogue is public" on records for select using (true);
-create policy "tags are public" on tags for select using (true);
-create policy "record tags are public" on record_tags for select using (true);
-create policy "own favorites: read" on favorites for select using (auth.uid() = user_id);
-create policy "own favorites: add" on favorites for insert with check (auth.uid() = user_id);
-create policy "own favorites: remove" on favorites for delete using (auth.uid() = user_id);
+create policy "catalogue is public" on public.records
+  for select to anon, authenticated using (true);
+create policy "own favorites: read" on public.favorites
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own favorites: add" on public.favorites
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own favorites: remove" on public.favorites
+  for delete to authenticated using ((select auth.uid()) = user_id);

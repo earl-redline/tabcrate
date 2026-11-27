@@ -1,0 +1,47 @@
+# Loads a batch of Discogs records (with YouTube videos) into the Supabase database.
+# Run it by hand: GitHub -> Actions -> "Load Discogs records" -> Run workflow.
+# Needs two repository secrets: SUPABASE_URL and SUPABASE_SECRET_KEY.
+
+name: Load Discogs records
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_records:
+        description: "Stop after this many records"
+        default: "40000"
+      sample_percent:
+        description: "Keep this % of releases, spread across the catalogue"
+        default: "3"
+      max_year:
+        description: "Only releases up to this year (0 = any year)"
+        default: "1999"
+      videos_per_release:
+        description: "Most videos to take from one release"
+        default: "2"
+      dry_run:
+        description: "Count only, don't write to the database"
+        type: boolean
+        default: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install lxml
+      - name: Stream the Discogs dump into the database
+        working-directory: loader
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          MAX_RECORDS: ${{ inputs.max_records }}
+          SAMPLE_PERCENT: ${{ inputs.sample_percent }}
+          MAX_YEAR: ${{ inputs.max_year }}
+          VIDEOS_PER_RELEASE: ${{ inputs.videos_per_release }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python discogs_import.py
