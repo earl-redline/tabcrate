@@ -1,0 +1,45 @@
+# The daily dig: adds new records to TabCrate from every connected source.
+# Runs automatically once a day, or by hand: GitHub -> Actions -> "Daily dig" -> Run workflow.
+# Secrets needed: SUPABASE_URL, SUPABASE_SECRET_KEY, DISCOGS_TOKEN.
+
+name: Daily dig
+
+on:
+  schedule:
+    - cron: "17 11 * * *" # every day at 11:17 UTC (3:17 am Pacific)
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these sources, comma-separated (blank = all)"
+        default: ""
+      discogs_minutes:
+        description: "Minutes to spend on Discogs"
+        default: "40"
+      dry_run:
+        description: "Fetch and count only, don't write to the database"
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-dig
+  cancel-in-progress: false
+
+jobs:
+  dig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dig for new records
+        working-directory: loader
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          ONLY: ${{ inputs.only }}
+          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '40' }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python daily.py
