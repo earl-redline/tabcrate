@@ -13,7 +13,8 @@ keep things simple, and keep this file up to date when decisions change.
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
   Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
-- Supabase for the database and sign-in (not connected yet; draft schema in `supabase/schema.sql`).
+- Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
+  `supabase/schema.sql` (keep it in sync). The site does not read from it yet.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -30,6 +31,12 @@ keep things simple, and keep this file up to date when decisions change.
 - `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
   a second backlink sits in the homepage footer (`Digger.tsx`).
 - `src/lib/test-filtering.ts`: quick logic checks. Run `npx tsx src/lib/test-filtering.ts`.
+- `loader/`: data loading scripts (Python, run on GitHub Actions, not on Vercel).
+  - `discogs_import.py`: streams the Discogs monthly releases dump, keeps releases with YouTube videos,
+    one record per video, writes to Supabase. Sampled evenly across the catalogue; settings via env vars.
+  - `regions.py`: Discogs country -> TabCrate region table.
+- `.github/workflows/load-discogs.yml`: run by hand from GitHub -> Actions. Needs repo secrets
+  `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 
 ## Decisions so far
 - Look: dark Google-grey, retro vinyl, streetwear/graffiti/skate-shop feel. Fonts: Permanent Marker + Archivo.
@@ -49,13 +56,18 @@ keep things simple, and keep this file up to date when decisions change.
 ## Data sources and rules
 - Discogs: monthly data dumps are CC0; the API is rate-limited (~60/min unauthenticated). Use dumps for the catalogue.
 - YouTube: play through the official embed; site must link YouTube's Terms (done on /credits). Default API quota is 10,000 units/day.
-- BPM/key: GetSongBPM API (free; requires a backlink, see /credits). Spotify's audio-features endpoint is closed to new apps.
-  Tunebat has no API; don't scrape it. Later options: user-submitted values, own analysis (Essentia is AGPL / commercial license).
+- Data pipeline (all free): Discogs (records, genres, styles, YouTube links) -> MusicBrainz (links Discogs releases to
+  recordings) -> AcousticBrainz dump (BPM + key, CC0, frozen since 2022; key accuracy varies by style) -> Deezer public
+  API (BPM-only gap filler; check terms) -> Internet Archive (dialogue, later). Always record bpm_source/key_source.
+- GetSongBPM: API sign-up form was broken for us (button did nothing); optional extra if they reply. Backlinks stay.
+  Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
+  Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
+- Supabase free tier is 500 MB: load in batches (start ~40k records), keep rows lean.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
 
 ## Roadmap
 1. [x] Site skeleton (this commit): prototype rebuilt as a real site, settings file, separate components.
-2. [ ] Database: apply `supabase/schema.sql`, load a first batch of Discogs records that have YouTube videos.
+2. [ ] Database: [x] schema applied; [x] Discogs loader written; [ ] first batch loaded; [ ] site reads from Supabase.
 3. [ ] Real playback: records play in the on-page YouTube player.
 4. [ ] Accounts: Supabase sign-in, favorites synced across devices.
 5. [ ] BPM/key data: GetSongBPM lookups, then user submissions.
