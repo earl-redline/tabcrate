@@ -44,11 +44,15 @@ keep things simple, and keep this file up to date when decisions change.
     searches of **masters** (one per album, original year), skips masters already stored, reads the master
     (videos, genres, styles, year) then its main release (label, country, credits). 2 requests per album.
     One record per YouTube video. Style lists (exact Discogs names, e.g. "Bossanova") live at the top of the file.
-  - `musicbrainz.py`: links records to MusicBrainz recordings (Discogs release URL lookup -> match track title;
-    fallback artist+title search). ~1 req/s, identifying User-Agent. Marks `mb_checked_at`.
+  - `musicbrainz.py`: links records to MusicBrainz recordings: Discogs release URL lookup -> Discogs master URL
+    lookup (release group; linked far more often) -> artist+title search (score >= 80 plus our own title/artist
+    check). Records with cleaned titles go first. ~1 req/s, identifying User-Agent. Marks `mb_checked_at`.
+    First live run: 12 of 85 matched (14%) before these improvements.
   - `acousticbrainz.py`: BPM + key from AcousticBrainz's compact feature dumps (rhythm ~1 GB, tonal ~0.8 GB,
     20220623, CC0). Builds `loader/.cache/acousticbrainz.sqlite` once (median BPM, most common key per recording),
-    kept between runs by the actions/cache step. Marks `ab_checked_at`; sets bpm/key with `*_source='acousticbrainz'`.
+    kept between runs by the actions/cache step (built Nov 27: 7,564,214 recordings, 11 min; cache key
+    `acousticbrainz-index-20220623-v1`). The step's time budget starts after any build. Marks `ab_checked_at`;
+    sets bpm/key with `*_source='acousticbrainz'`.
   - `getsongbpm.py`: optional BPM/key gap filler; skipped unless the `GETSONGBPM_KEY` secret exists. Untested live.
   - `retitle.py`: fixes titles on records loaded before track-list matching (reads each release once, 1 request;
     re-queues MusicBrainz if the title changed and no match was found). Marks `title_checked_at`.
@@ -116,8 +120,8 @@ keep things simple, and keep this file up to date when decisions change.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 28, retitle 5, musicbrainz 12,
-  acousticbrainz 5, getsongbpm 5 (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 28, retitle 5, musicbrainz 14,
+  acousticbrainz 3, getsongbpm 5 (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer). Making the repo public would make Actions minutes free.
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.

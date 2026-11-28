@@ -61,6 +61,23 @@ def releases_for_discogs(client: MBClient, discogs_release_id: int) -> list[str]
     return [rel["release"]["id"] for rel in data.get("relations", []) if rel.get("release", {}).get("id")][:2]
 
 
+def tracks_for_discogs_master(client: MBClient, discogs_master_id: int) -> list[tuple[str, str]]:
+    """Albums ("masters") are linked on MusicBrainz far more often than single pressings."""
+    data = client.get("url", {"resource": f"https://www.discogs.com/master/{discogs_master_id}", "inc": "release-group-rels"})
+    groups = [rel["release_group"]["id"] for rel in (data or {}).get("relations", []) if rel.get("release_group", {}).get("id")]
+    if not groups:
+        return []
+    browse = client.get("release", {"release-group": groups[0], "inc": "recordings", "limit": 3})
+    out = []
+    for release in (browse or {}).get("releases", []):
+        for medium in release.get("media", []):
+            for t in medium.get("tracks", []):
+                rec = t.get("recording") or {}
+                if rec.get("id"):
+                    out.append((t.get("title") or rec.get("title") or "", rec["id"]))
+    return out
+
+
 def tracks_on_release(client: MBClient, release_mbid: str) -> list[tuple[str, str]]:
     data = client.get(f"release/{release_mbid}", {"inc": "recordings"})
     out = []
@@ -74,13 +91,16 @@ def tracks_on_release(client: MBClient, release_mbid: str) -> list[tuple[str, st
 
 def search_recording(client: MBClient, artist: str, title: str) -> str | None:
     first_artist = artist.split(",")[0].strip()
-    q = f'recording:"{norm(title)}" AND artist:"{first_artist}"'
-    data = client.get("recording", {"query": q, "limit": 5})
+    clean = lambda s: s.replace('"', " ").replace("\\", " ")
+    q = f'recording:"{clean(title)}" AND artist:"{clean(first_artist)}"'
+    data = client.get("recording", {"query": q, "limit": 8})
+    best, best_score = None, 0.0
     for rec in (data or {}).get("recordings", []):
         credit = " ".join(c.get("name", "") for c in rec.get("artist-credit", []) if isinstance(c, dict))
-        if rec.get("score", 0) >= 90 and title_score(title, rec.get("title", "")) >= 0.85 and title_score(first_artist, credit) >= 0.6:
-            return rec["id"]
-    return None
+        t, a = title_score(title, rec.get("title", "")), title_score(first_artist, credit)
+        if rec.get("score", 0) >= 80 and t >= 0.85 and a >= 0.6 and t + a > best_score:
+            best, best_score = rec["id"], t + a
+    return best
 
 
 def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
@@ -91,8 +111,10 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     matched = checked = 0
     release_cache: dict[int, list[tuple[str, str]]] = {}
     while time.time() < deadline - 10:
-        rows = db.select("select=id,artist,title,discogs_release_id&kind=eq.music&musicbrainz_recording_id=is.null"
-                         "&mb_checked_at=is.null&order=id.asc&limit=50")
+        # Records with cleaned-up titles first: they match far better.
+        rows = db.select("select=id,artist,title,discogs_release_id,discogs_master_id&kind=eq.music"
+                         "&musicbrainz_recording_id=is.null&mb_checked_at=is.null"
+                         "&order=title_checked_at.asc.nullslast,id.asc&limit=50")
         if not rows:
             break
         for r in rows:
@@ -107,6 +129,12 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                         tracks += tracks_on_release(client, rel)
                     release_cache[rid] = tracks
                 mbid = best_match(r["title"], release_cache[rid])
+            mid = r.get("discogs_master_id")
+            if not mbid and mid:
+                key = -int(mid)  # cache masters separately from releases
+                if key not in release_cache:
+                    release_cache[key] = tracks_for_discogs_master(client, mid)
+                mbid = best_match(r["title"], release_cache[key])
             if not mbid:
                 mbid = search_recording(client, r["artist"], r["title"])
             checked += 1

@@ -30,8 +30,8 @@ from common import Supabase
 SOURCES = {
     "discogs": (discogs_api.run, 28),
     "retitle": (retitle.run, 5),
-    "musicbrainz": (musicbrainz.run, 12),
-    "acousticbrainz": (acousticbrainz.run, 5),
+    "musicbrainz": (musicbrainz.run, 14),
+    "acousticbrainz": (acousticbrainz.run, 3),
     "getsongbpm": (getsongbpm.run, 5),
 }
 
