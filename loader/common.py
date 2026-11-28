@@ -142,6 +142,14 @@ class Supabase:
             found |= {r["discogs_release_id"] for r in rows or []}
         return found
 
+    def existing_master_ids(self, ids: list[int]) -> set[int]:
+        found: set[int] = set()
+        for i in range(0, len(ids), 100):
+            chunk = ",".join(str(x) for x in ids[i:i + 100])
+            rows = self._call("GET", f"/records?select=discogs_master_id&discogs_master_id=in.({chunk})")
+            found |= {r["discogs_master_id"] for r in rows or []}
+        return found
+
     def known_contact_ids(self, ids: list[int]) -> set[int]:
         found: set[int] = set()
         for i in range(0, len(ids), 100):

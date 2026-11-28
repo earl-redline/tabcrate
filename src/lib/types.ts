@@ -77,3 +77,15 @@ export interface FilterState {
 }
 
 export type SortId = "random" | "bpm" | "new" | "old" | "artist";
+
+/** Filter choices built from the database, with how many records each has. */
+export interface FilterOptions {
+  genres: { name: string; n: number }[];
+  styles: { name: string; genre: string; n: number }[];
+  talk: Record<string, number>;
+  themes: Record<string, number>;
+  eras: number[];
+  regions: { name: string; n: number }[];
+  sources: string[];
+  total: number;
+}

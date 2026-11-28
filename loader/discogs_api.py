@@ -1,8 +1,9 @@
 """Source: Discogs, through the official API (https://www.discogs.com/developers).
 
-Each run picks random (style, year) combinations, searches Discogs for releases,
-skips ones already in the database, fetches the rest, and keeps their YouTube videos
-(one TabCrate record per video).
+Each run picks random (style, year) combinations and searches Discogs for albums ("masters":
+one per album, with the ORIGINAL year), skips ones already in the database, then reads each
+master (videos, genres, styles, original year) and its main release (label, country, credits
+for clearance). One TabCrate record per YouTube video.
 
 Discogs allows 60 authenticated requests a minute, so we pace at ~55/min and stop when
 this source's time budget is used up. Needs the DISCOGS_TOKEN secret.
@@ -30,7 +31,7 @@ PACE_SECONDS = 1.1  # stay under 60 requests/minute
 # Styles to dig through. Add or remove freely: these are Discogs style names.
 MUSIC_STYLES = [
     "Funk", "Soul", "Jazz-Funk", "Soul-Jazz", "Gospel", "Disco", "Boogie", "Rhythm & Blues", "Hard Bop", "Modal",
-    "Free Jazz", "Spiritual Jazz", "Fusion", "Latin Jazz", "Bossa Nova", "MPB", "Samba", "Salsa", "Boogaloo",
+    "Free Jazz", "Spiritual Jazz", "Fusion", "Latin Jazz", "Bossanova", "MPB", "Samba", "Salsa", "Boogaloo",
     "Afrobeat", "Highlife", "Ethio-Jazz", "Reggae", "Dub", "Rocksteady", "Ska", "Psychedelic Rock", "Psychedelic",
     "Prog Rock", "Folk", "Chanson", "City Pop", "Library", "Soundtrack", "Score", "Easy Listening", "Lounge",
     "Exotica", "Space-Age", "Experimental", "Ambient", "Synth-pop", "Electro", "Breaks", "Blues", "Doo Wop",
@@ -74,20 +75,22 @@ class DiscogsClient:
         return None
 
 
-def release_rows(rel: dict, videos_per_release: int) -> list[dict]:
+def release_rows(rel: dict, videos_per_release: int, master: dict | None = None) -> list[dict]:
+    """Records from a release. With its master: original year, and the master's videos/genres/styles."""
     if rel.get("status", "Accepted") != "Accepted":
         return []
-    videos = rel.get("videos") or []
+    m = master or {}
+    videos = m.get("videos") or rel.get("videos") or []
     if not videos:
         return []
-    names = [clean_name(a.get("anv") or a.get("name") or "") for a in rel.get("artists") or []]
+    names = [clean_name(a.get("anv") or a.get("name") or "") for a in (m.get("artists") or rel.get("artists") or [])]
     artist = ", ".join(dict.fromkeys(n for n in names if n)) or "Unknown artist"
-    genres = rel.get("genres") or []
-    styles = rel.get("styles") or []
+    genres = m.get("genres") or rel.get("genres") or []
+    styles = m.get("styles") or rel.get("styles") or []
     labels = rel.get("labels") or []
     label = clean_name(labels[0].get("name", "")) if labels else None
     country = rel.get("country") or None
-    year = rel.get("year") or None
+    year = m.get("year") or rel.get("year") or None
     master_rights, publishing_rights, writers = rights_from_release(rel)
     rows = []
     for v in videos:
@@ -109,7 +112,7 @@ def release_rows(rel: dict, videos_per_release: int) -> list[dict]:
             "source": SOURCE_YOUTUBE,
             "youtube_id": yid,
             "discogs_release_id": rel.get("id"),
-            "discogs_master_id": rel.get("master_id") or None,
+            "discogs_master_id": m.get("id") or rel.get("master_id") or None,
             "master_rights": master_rights,
             "publishing_rights": publishing_rights,
             "writers": writers,
@@ -156,25 +159,28 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     while time.time() < deadline - 30:
         style = random.choice(DIALOGUE_STYLES if random.random() < dialogue_share else MUSIC_STYLES)
         year = random.randint(min_year, max_year)
-        first = client.get("/database/search", {"type": "release", "style": style, "year": year, "per_page": 100, "page": 1})
+        first = client.get("/database/search", {"type": "master", "style": style, "year": year, "per_page": 100, "page": 1})
         if not first or not first.get("results"):
             continue
         pages = min(first.get("pagination", {}).get("pages", 1), 100)
         page = random.randint(1, pages)
-        result = first if page == 1 else client.get("/database/search", {"type": "release", "style": style, "year": year, "per_page": 100, "page": page})
-        ids = [r["id"] for r in (result or {}).get("results", []) if r.get("type") == "release" and r.get("id")]
+        result = first if page == 1 else client.get("/database/search", {"type": "master", "style": style, "year": year, "per_page": 100, "page": page})
+        ids = [r["id"] for r in (result or {}).get("results", []) if r.get("type") == "master" and r.get("id")]
         searched += 1
-        known = db.existing_release_ids(ids) if db else set()
+        known = db.existing_master_ids(ids) if db else set()
         fresh = [i for i in ids if i not in known and i not in seen]
         seen.update(fresh)
         random.shuffle(fresh)
         batch: list[dict] = []
-        for rid in fresh:
+        for mid in fresh:
             if time.time() > deadline - 5:
                 break
-            rel = client.get(f"/releases/{rid}")
+            master = client.get(f"/masters/{mid}")
+            if not master or not master.get("videos") or not master.get("main_release"):
+                continue  # no videos: nothing to play, skip the second request
+            rel = client.get(f"/releases/{master['main_release']}")
             if rel:
-                batch.extend(release_rows(rel, per_release))
+                batch.extend(release_rows(rel, per_release, master))
         if batch and db and not dry_run:
             db.insert_records(batch)
             contacts_looked_up += look_up_contacts(client, db, batch, deadline, contact_limit - contacts_looked_up)

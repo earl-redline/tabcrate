@@ -90,6 +90,8 @@ a { color: var(--mint); }
 .btn.dig { background: var(--paint); color: var(--deep); font-size: 17px; font-family: var(--font-marker); font-weight: 400; letter-spacing: 1px; }
 .btn.ghost { background: var(--panel2); border: 1px solid var(--line); }
 .btn.fav { border-color: var(--heart); color: var(--heart); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.chip .n { opacity: 0.6; font-size: 11px; }
 .player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--deep); border: 1px solid var(--line); }
 .player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }

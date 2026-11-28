@@ -1,8 +1,24 @@
 import Digger from "@/components/Digger";
-import { DEMO_RECORDS } from "@/data/demo-records";
+import { dbConfigured, fetchFilterOptions } from "@/lib/db";
+import type { FilterOptions } from "@/lib/types";
 
-// The home page. Today it hands the demo records to the digger;
-// next step, these come from the Supabase database instead.
-export default function Home() {
-  return <Digger records={DEMO_RECORDS} />;
+// Filter choices are rebuilt from the database every 10 minutes.
+export const revalidate = 600;
+
+const EMPTY: FilterOptions = { genres: [], styles: [], talk: {}, themes: {}, eras: [], regions: [], sources: [], total: 0 };
+
+export default async function Home() {
+  let options = EMPTY;
+  let error: string | null = null;
+  if (!dbConfigured()) {
+    error = "The record database isn't connected yet.";
+  } else {
+    try {
+      options = await fetchFilterOptions();
+    } catch (e) {
+      console.error(e);
+      error = "Couldn't reach the record database. Try refreshing in a moment.";
+    }
+  }
+  return <Digger options={options} startupError={error} />;
 }

@@ -1,6 +1,6 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
--- tighten_public_role_privileges, add_rights_holders.
+-- tighten_public_role_privileges, add_rights_holders, filter_options_function.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -104,3 +104,9 @@ create policy "rights contacts are public" on public.rights_contacts
   for select to anon, authenticated using (true);
 grant select on public.rights_contacts to anon, authenticated;
 grant select, insert, update, delete on public.rights_contacts to service_role;
+
+-- filter_options_function: filter choices for the site, built from the data (with counts).
+-- See the live definition with:  select pg_get_functiondef('public.filter_options'::regproc);
+-- Returns {genres:[{name,n}], styles:[{name,genre,n}], talk:{style:n}, themes:{theme:n},
+--          eras:[decade], regions:[{name,n}], sources:[...], total:n}
+-- Executable by anon/authenticated/service_role; search_path = ''.

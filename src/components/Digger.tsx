@@ -1,12 +1,13 @@
 "use client";
 
 // The digging page: holds the state (section, filters, current record, queue, favorites)
-// and wires the pieces together. Each piece lives in its own file in this folder.
+// and wires the pieces together. Records come from /api/dig, a page at a time.
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { buildQueue, emptyFilters, eraOf, matches, ordered, shuffledIds } from "@/lib/filtering";
-import type { DigRecord, FilterState, SectionId, SortId } from "@/lib/types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FETCH_SIZE, QUEUE_SIZE } from "@/config/site";
+import { emptyFilters } from "@/lib/query";
+import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
 import FilterRail from "./FilterRail";
 import Header from "./Header";
 import NowPlaying from "./NowPlaying";
@@ -14,79 +15,188 @@ import QueueList from "./QueueList";
 
 const FAVORITES_KEY = "tabcrate-favorites";
 
-export default function Digger({ records }: { records: DigRecord[] }) {
+interface Props {
+  options: FilterOptions;
+  startupError: string | null;
+}
+
+export default function Digger({ options, startupError }: Props) {
   const [section, setSection] = useState<SectionId>("music");
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
-  const [current, setCurrent] = useState<DigRecord | null>(null);
-  const [played, setPlayed] = useState<string[]>([]);
   const [sort, setSort] = useState<SortId>("random");
-  const [shuffle, setShuffle] = useState<string[]>(() => records.map((r) => r.id));
+  const [seed, setSeed] = useState(0.5);
+
+  const [queue, setQueue] = useState<DigRecord[]>([]);
+  const [total, setTotal] = useState(0);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(startupError);
+
+  const [current, setCurrent] = useState<DigRecord | null>(null);
+  const [previous, setPrevious] = useState<DigRecord | null>(null); // one step of "Back"
+
   const [view, setView] = useState<"queue" | "favorites">("queue");
-  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoriteRecords, setFavoriteRecords] = useState<DigRecord[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Shuffle and load favorites in the browser only (avoids a server/browser mismatch).
+  const requestId = useRef(0);
+
+  // Browser-only setup: a random shuffle seed and saved favorites.
   useEffect(() => {
-    setShuffle(shuffledIds(records));
+    setSeed(Math.random());
     try {
       const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
-      if (Array.isArray(saved)) setFavorites(new Set(saved));
+      if (Array.isArray(saved)) setFavorites(saved.map(String));
     } catch {
       /* storage unavailable: favorites just won't persist */
     }
-  }, [records]);
+  }, []);
 
-  const eras = useMemo(() => [...new Set(records.map((r) => eraOf(r.year)))].sort(), [records]);
-  const regions = useMemo(() => [...new Set(records.map((r) => r.region))], [records]);
-
-  const matching = useMemo(
-    () => ordered(records.filter((r) => matches(r, section, filters)), sort, shuffle),
-    [records, section, filters, sort, shuffle],
+  const fetchPage = useCallback(
+    async (offset: number) => {
+      const params = new URLSearchParams({
+        section,
+        sort,
+        seed: String(seed),
+        offset: String(offset),
+        limit: String(FETCH_SIZE),
+        filters: JSON.stringify(filters),
+      });
+      const res = await fetch(`/api/dig?${params}`);
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error ?? "Something went wrong.");
+      return body as { total: number; items: DigRecord[] };
+    },
+    [section, sort, seed, filters],
   );
-  const queue = useMemo(() => buildQueue(matching, current?.id ?? null, played), [matching, current, played]);
+
+  // New filters, section, order or shuffle seed: load a fresh queue (short pause while typing BPM).
+  useEffect(() => {
+    if (startupError) return;
+    const id = ++requestId.current;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const page = await fetchPage(0);
+        if (id !== requestId.current) return;
+        setQueue(page.items);
+        setTotal(page.total);
+        setNextOffset(page.items.length);
+        setError(null);
+      } catch (e) {
+        if (id === requestId.current) setError((e as Error).message);
+      } finally {
+        if (id === requestId.current) setLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [fetchPage, startupError]);
+
+  // Keep the queue topped up as records get played (one top-up at a time).
+  const topping = useRef(false);
+  useEffect(() => {
+    if (loading || topping.current || queue.length >= QUEUE_SIZE || nextOffset >= total) return;
+    const id = requestId.current;
+    topping.current = true;
+    fetchPage(nextOffset)
+      .then((page) => {
+        if (id !== requestId.current) return;
+        setQueue((q) => {
+          const have = new Set(q.map((r) => r.id));
+          return [...q, ...page.items.filter((r) => !have.has(r.id) && r.id !== current?.id)];
+        });
+        setNextOffset((o) => o + Math.max(page.items.length, 1));
+      })
+      .catch(() => {
+        /* try again on the next dig */
+      })
+      .finally(() => {
+        topping.current = false;
+      });
+  }, [queue.length, nextOffset, total, loading, fetchPage, current]);
+
+  const playNext = useCallback(
+    (next: DigRecord) => {
+      setPrevious(current);
+      setCurrent(next);
+      setQueue((q) => q.filter((r) => r.id !== next.id));
+    },
+    [current],
+  );
 
   const dig = useCallback(() => {
-    const next = queue.items[0];
-    if (!next) return;
-    setPlayed((p) => (queue.recycled ? (current ? [current.id] : []) : current ? [...p, current.id] : p));
-    setCurrent(next);
-  }, [queue, current]);
+    if (queue[0]) {
+      playNext(queue[0]);
+    } else if (total > 0 && !loading) {
+      setSeed(Math.random()); // went through everything: reshuffle and start again
+    }
+  }, [queue, total, loading, playNext]);
+
+  // One step back: return to the previous record; the current one goes back to the front of the queue.
+  const back = () => {
+    if (!previous) return;
+    const now = current;
+    setCurrent(previous);
+    setPrevious(null);
+    if (now) setQueue((q) => [now, ...q.filter((r) => r.id !== now.id)]);
+  };
 
   const pick = (r: DigRecord) => {
-    if (current) setPlayed((p) => [...p, current.id]);
-    setCurrent(r);
+    playNext(r);
     if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const resetQueue = () => {
+    setQueue([]);
+    setNextOffset(0);
+  };
   const changeFilters = (f: FilterState) => {
     setFilters(f);
-    setPlayed([]);
+    resetQueue();
   };
   const changeSection = (s: SectionId) => {
     if (s === section) return;
     setSection(s);
     setCurrent(null);
-    setPlayed([]);
+    setPrevious(null);
+    resetQueue();
   };
   const changeSort = (s: SortId) => {
     setSort(s);
-    if (s === "random") setShuffle(shuffledIds(records));
+    if (s === "random") setSeed(Math.random());
+    resetQueue();
   };
 
   const toggleFavorite = () => {
     if (!current) return;
     setFavorites((prev) => {
-      const next = new Set(prev);
-      if (next.has(current.id)) next.delete(current.id);
-      else next.add(current.id);
+      const next = prev.includes(current.id) ? prev.filter((id) => id !== current.id) : [...prev, current.id];
       try {
-        localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]));
+        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
       } catch {
         /* ignore */
       }
       return next;
     });
   };
+
+  // Load favorite records when the Favorites list is open.
+  useEffect(() => {
+    if (view !== "favorites") return;
+    if (!favorites.length) {
+      setFavoriteRecords([]);
+      return;
+    }
+    fetch(`/api/records?ids=${favorites.join(",")}`)
+      .then((r) => r.json())
+      .then((b) => {
+        const items: DigRecord[] = Array.isArray(b.items) ? b.items : [];
+        const byId = new Map(items.map((r) => [r.id, r]));
+        setFavoriteRecords(favorites.map((id) => byId.get(id)).filter((r): r is DigRecord => !!r));
+      })
+      .catch(() => setFavoriteRecords([]));
+  }, [view, favorites]);
 
   // Space bar digs (unless you're typing or on a control).
   useEffect(() => {
@@ -101,24 +211,26 @@ export default function Digger({ records }: { records: DigRecord[] }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [dig]);
 
-  const favoriteRecords = records.filter((r) => favorites.has(r.id));
+  const favSet = new Set(favorites);
   const noun = { music: "records", wild: "records and voice clips", talk: "voice records" }[section];
-  const listItems = view === "favorites" ? favoriteRecords : queue.items;
+  const shown = view === "favorites" ? favoriteRecords : queue.slice(0, QUEUE_SIZE);
   const countText =
     view === "favorites"
-      ? `${favoriteRecords.length} saved · music and dialogue`
-      : queue.total
-        ? `Next ${queue.items.length} of ${queue.total} matching ${noun}`
-        : "";
+      ? `${favorites.length} saved · music and dialogue`
+      : loading
+        ? "Digging…"
+        : total
+          ? `Next ${shown.length} of ${total.toLocaleString()} matching ${noun}`
+          : "";
   const emptyText =
     view === "favorites"
       ? "No favorites yet. Hit ♡ Favorite on a record to keep it here."
-      : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.";
+      : error ?? (loading ? "Digging…" : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.");
 
   return (
     <>
       <Header
-        favoriteCount={favorites.size}
+        favoriteCount={favorites.length}
         onFavorites={() => {
           setView("favorites");
           document.getElementById("list-top")?.scrollIntoView({ behavior: "smooth" });
@@ -127,30 +239,23 @@ export default function Digger({ records }: { records: DigRecord[] }) {
         onToggleFilters={() => setFiltersOpen((o) => !o)}
       />
       <div className="wrap">
-        <FilterRail
-          open={filtersOpen}
-          section={section}
-          onSection={changeSection}
-          filters={filters}
-          onChange={changeFilters}
-          records={records}
-          eras={eras}
-          regions={regions}
-        />
+        <FilterRail open={filtersOpen} section={section} onSection={changeSection} filters={filters} onChange={changeFilters} options={options} />
         <main className="main">
           <NowPlaying
             record={current}
-            isFavorite={!!current && favorites.has(current.id)}
+            isFavorite={!!current && favSet.has(current.id)}
+            canGoBack={!!previous}
             onDig={dig}
+            onBack={back}
             onToggleFavorite={toggleFavorite}
           />
           <QueueList
             view={view}
             onView={setView}
-            items={listItems}
+            items={shown}
             countText={countText}
             emptyText={emptyText}
-            favorites={favorites}
+            favorites={favSet}
             sort={sort}
             onSort={changeSort}
             onPick={pick}
@@ -158,7 +263,7 @@ export default function Digger({ records }: { records: DigRecord[] }) {
         </main>
       </div>
       <footer className="site-footer">
-        <span>TabCrate</span>
+        <span>TabCrate · {options.total.toLocaleString()} records and growing</span>
         <Link href="/credits">Data credits</Link>
         <span>
           BPM and key data by <a href="https://getsongbpm.com">GetSongBPM</a>
