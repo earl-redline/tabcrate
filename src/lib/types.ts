@@ -70,8 +70,13 @@ export type ChipGroup =
   | "region"
   | "source";
 
+/** Groups where a chip can also be excluded ("hide anything with this"). */
+export type ExcludeGroup = "genre" | "style" | "talk" | "theme" | "era" | "region" | "source";
+
 export interface FilterState {
   chips: Record<ChipGroup, string[]>;
+  /** Chips the user wants left out; always wins over "chips". */
+  exclude: Record<ExcludeGroup, string[]>;
   bpmMin: string;
   bpmMax: string;
   halfDouble: boolean;

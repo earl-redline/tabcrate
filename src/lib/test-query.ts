@@ -63,6 +63,17 @@ const s = sanitizeFilters({ chips: { genre: ["Jazz", 5, null], hacker: ["x"] }, 
 check("sanitize drops bad input", s.chips.genre.length === 1 && s.bpmMin === "90" && s.halfDouble === false && !("hacker" in s.chips));
 check("Camelot: C major = 8B, A minor = 8A", camelotLabel({ root: 0, mode: "maj" }) === "8B" && camelotLabel({ root: 9, mode: "min" }) === "8A");
 
+const x = emptyFilters();
+x.chips.genre = ["Jazz"];
+x.exclude.style = ["Smooth Jazz"];
+x.exclude.era = ["1990"];
+x.exclude.region = ["Europe"];
+const xp = filterParams("music", x);
+check("exclude: style left out, include kept", get(xp, "styles")[0] === 'not.ov.{"Smooth Jazz"}' && get(xp, "genres")[0] === 'ov.{"Jazz"}', xp);
+check("exclude: era and region keep unknowns", get(xp, "and")[0].includes("or(year.is.null,year.lt.1990,year.gt.1999)") && get(xp, "and")[0].includes('or(region.is.null,region.not.in.("Europe"))'), xp);
+const xs = sanitizeFilters({ exclude: { genre: ["Rock", 3], bogus: ["x"] } });
+check("sanitize keeps exclusions", xs.exclude.genre.length === 1 && !("bogus" in xs.exclude));
+
 if (failures) {
   console.log(`\n${failures} check(s) failed`);
   process.exit(1);

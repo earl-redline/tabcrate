@@ -6,8 +6,11 @@
 
 import { DIALOGUE_TYPES, SECTIONS, STYLE_LIMIT, THEMES } from "@/config/site";
 import { NOTES } from "@/lib/music";
-import { eraLabel } from "@/lib/query";
-import type { ChipGroup, FilterOptions, FilterState, SectionId } from "@/lib/types";
+import { useState } from "react";
+import { EXCLUDE_GROUPS, eraLabel } from "@/lib/query";
+import type { ChipGroup, ExcludeGroup, FilterOptions, FilterState, SectionId } from "@/lib/types";
+
+const canExclude = (g: ChipGroup): g is ExcludeGroup => (EXCLUDE_GROUPS as ChipGroup[]).includes(g);
 
 interface Props {
   open: boolean;
@@ -25,7 +28,22 @@ function stylesFor(options: FilterOptions, genres: string[]): string[] {
 }
 
 export default function FilterRail({ open, section, onSection, filters, onChange, options }: Props) {
+  // "include" = clicking a chip adds it; "exclude" = clicking a chip hides records with it.
+  const [clickMode, setClickMode] = useState<"include" | "exclude">("include");
+  const toggleExclude = (group: ExcludeGroup, value: string) => {
+    const current = filters.exclude[group];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
+    onChange({
+      ...filters,
+      exclude: { ...filters.exclude, [group]: next },
+      chips: { ...filters.chips, [group]: filters.chips[group].filter((v) => v !== value) },
+    });
+  };
   const toggle = (group: ChipGroup, value: string) => {
+    if (canExclude(group) && (clickMode === "exclude" || filters.exclude[group].includes(value))) {
+      toggleExclude(group, value);
+      return;
+    }
     const current = filters.chips[group];
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     const chips = { ...filters.chips, [group]: next };
@@ -36,11 +54,24 @@ export default function FilterRail({ open, section, onSection, filters, onChange
     onChange({ ...filters, chips });
   };
   const clear = (group: ChipGroup) =>
-    onChange({ ...filters, chips: { ...filters.chips, [group]: [] }, compatibleKeys: group === "key" ? false : filters.compatibleKeys });
+    onChange({
+      ...filters,
+      chips: { ...filters.chips, [group]: [] },
+      exclude: canExclude(group) ? { ...filters.exclude, [group]: [] } : filters.exclude,
+      compatibleKeys: group === "key" ? false : filters.compatibleKeys,
+    });
   const chip = (group: ChipGroup, value: string, label = value, count?: number) => {
     const on = filters.chips[group].includes(value);
+    const off = canExclude(group) && filters.exclude[group].includes(value);
     return (
-      <button key={value} className={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(group, value)}>
+      <button
+        key={value}
+        className={`chip${on ? " on" : ""}${off ? " out" : ""}`}
+        aria-pressed={on || off}
+        title={off ? "Excluded: click to bring back" : undefined}
+        onClick={() => toggle(group, value)}
+      >
+        {off && <span aria-label="excluded">✕ </span>}
         {label}
         {count != null && <span className="n"> {count}</span>}
       </button>
@@ -68,6 +99,16 @@ export default function FilterRail({ open, section, onSection, filters, onChange
         ))}
       </div>
       <p className="note">{note}</p>
+      <div className="clickmode" role="group" aria-label="What clicking a filter does">
+        <span>Click to</span>
+        <button className={clickMode === "include" ? "on" : ""} aria-pressed={clickMode === "include"} onClick={() => setClickMode("include")}>
+          + Include
+        </button>
+        <button className={`ex${clickMode === "exclude" ? " on" : ""}`} aria-pressed={clickMode === "exclude"} onClick={() => setClickMode("exclude")}>
+          ✕ Exclude
+        </button>
+      </div>
+      {clickMode === "exclude" && <p className="note">Click genres, styles, eras, regions or sources to hide records that have them.</p>}
 
       {section === "music" && (
         <>
