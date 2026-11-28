@@ -229,9 +229,7 @@ export default function Digger({ options, startupError }: Props) {
       : error ??
         (loading
           ? "Digging…"
-          : filters.search.trim()
-            ? `Nothing in ${section === "music" ? "Music" : section === "talk" ? "Dialogue" : "Wildcard"} matches "${filters.search.trim()}" with these filters. Try another section, clear some filters, or check the spelling.`
-            : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.");
+          : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.");
 
   return (
     <>
