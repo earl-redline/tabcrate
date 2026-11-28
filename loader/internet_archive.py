@@ -67,25 +67,18 @@ THEME_WORDS = [
 ]
 
 
-# Covers: the uploader can license their recording, but not someone else's song, so they aren't free to sample.
+# Covers are KEPT and marked (is_cover): the uploader can license their recording, but not someone else's song,
+# so the site's clearance panel says the song still needs clearing. Owner's rule: keep everything, label it.
 COVER_TRACK = re.compile(r"[\(\[][^\)\]]*\bcover\b[^\)\]]*[\)\]]|\bcover (song|version)s?\b", re.I)
 COVER_ALBUM = re.compile(r"\bcovers\b|\bcover (song|version)s\b", re.I)
 COVER_SUBJECT = re.compile(r"^(covers?|cover songs?|cover versions?)$", re.I)
-# US law: most recordings first published 1926–1972 are still protected (Music Modernization Act), whatever
-# the upload says. LibriVox readings are new recordings of old texts, so they're fine.
-OLD_PROTECTED = range(1926, 1973)
+# Old recordings (1926–1972) are KEPT too; the site warns that most US recordings from then are still protected
+# (Music Modernization Act), so a public-domain label on them may be wrong. That check is done on the site by year.
 TITLE_YEAR = re.compile(r"\b(19[2-7]\d)\b")
 
 
 def is_cover(track: str, album: str, subjects: list[str]) -> bool:
     return bool(COVER_TRACK.search(track) or COVER_ALBUM.search(album) or any(COVER_SUBJECT.match(s.strip()) for s in subjects))
-
-
-def looks_old_protected(year: int | None, *texts: str) -> bool:
-    years = [year] if year else []
-    for t in texts:
-        years += [int(y) for y in TITLE_YEAR.findall(t or "")]
-    return any(y in OLD_PROTECTED for y in years)
 
 
 # Audiobook and reading titles that mean nothing alone ("Chapter 3") get the book name added.
@@ -215,11 +208,9 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
     artist = (as_list(md.get("creator")) or ["Unknown artist"])[0]
     album = str(md.get("title") or item)
     year = year_from(md.get("date") or md.get("year"))
-    librivox = "librivoxaudio" in as_list(md.get("collection")) or "librivox" in item.lower()
-    if not librivox and looks_old_protected(year, album):
-        return []
-    if COVER_ALBUM.search(album) or any(COVER_SUBJECT.match(s.strip()) for s in subjects):
-        return []
+    if year is None:  # e.g. "The Little Old Church In The Valley 1931" with no date field
+        found = TITLE_YEAR.findall(album)
+        year = int(found[0]) if found else None
     now = datetime.now(timezone.utc).isoformat()
     rows = []
     for f in audio_files(meta.get("files") or []):
@@ -228,8 +219,6 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
             continue
         name = f["name"]
         title = track_title(f)
-        if is_cover(title, album, subjects) or (not librivox and looks_old_protected(None, title)):
-            continue
         if kind == "talk" and GENERIC_TALK.match(title) and album.lower() not in title.lower():
             title = f"{title}: {album}"
         rows.append({
@@ -246,6 +235,7 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
             "archive_item": item,
             "archive_file": name,
             "license_url": lic,
+            "is_cover": is_cover(title, album, subjects),
             "title_checked_at": now,
         })
         if len(rows) >= TRACKS_PER_ITEM:

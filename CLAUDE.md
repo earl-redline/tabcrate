@@ -17,7 +17,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -70,10 +70,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     domain (PD Mark, CC0) or plain CC BY: no NC/ND/SA. License re-checked per item. Up to 4 MP3s per item, one record
     per file (`archive_id` = item/file). Genres mapped from subjects to Discogs names (`GENRE_WORDS`); styles only if a
     subject exactly matches a Discogs style already in the crate. Wildcard searches with "/" break archive.org's
-    search, so licenses are listed in full. Skips **covers** (track title "(… cover)" / "cover version", album
-    "covers", subject "covers": the uploader can't license someone else's song) and, outside LibriVox, anything
-    dated **1926–1972** (most US recordings from then are still protected, whatever the upload says). Generic
-    reading titles get the book name: "Chapter 3: The Four Just Men". Not sent to MusicBrainz (almost never there).
+    search, so licenses are listed in full. **Keeps everything** (rule: producers may use uncleared samples for fun;
+    the clearance panel tells them what needs clearing). Covers (track title "(… cover)" / "cover version", album
+    "covers", subject "covers") are marked `is_cover` and shown with a **Cover** label. Generic reading titles get the
+    book name: "Chapter 3: The Four Just Men". Not sent to MusicBrainz (almost never there; measure later).
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -102,7 +102,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 - Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
   "Listen on YouTube", and their "Clearing this sample" panel shows the license (PD/CC0: free to sample; CC BY:
   credit the artist), the license link and item page, plus: the license only covers what the uploader owns
-  (covers/old recordings still need clearing), labels can be wrong, not legal advice.
+  (covers/old recordings still need clearing), labels can be wrong, not legal advice. Covers say the song still
+  needs clearing (never "free to sample"); non-LibriVox records dated 1926–1972 warn that the public-domain label
+  may be wrong (most US recordings from then are still protected).
+- Never delete records for being hard to clear or missing data: keep them, label them, and leave unknown values unknown.
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).

@@ -1,7 +1,7 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
 -- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
--- add_title_tracking, add_internet_archive_audio.
+-- add_title_tracking, add_internet_archive_audio, add_cover_flag.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -134,3 +134,6 @@ alter table public.records
   add column if not exists archive_file text,
   add column if not exists license_url text;
 create index if not exists records_archive_item_idx on public.records (archive_item);
+
+-- Migration add_cover_flag: covers of someone else's song (shown with a "Cover" label).
+alter table public.records add column if not exists is_cover boolean not null default false;

@@ -72,6 +72,7 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
         <div className="title">{r.title}</div>
         <div className="artist">{r.artist}</div>
         <div className="meta">
+          {r.isCover && <span className="pill cover" title="A cover of someone else's song">Cover</span>}
           {r.year > 0 && <span className="pill">{r.year}</span>}
           <span className="pill">{r.genre}</span>
           {r.styles.map((s) => (

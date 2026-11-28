@@ -13,7 +13,7 @@ export const dbConfigured = () => Boolean(URL_BASE && KEY);
 const COLUMNS = [
   "id", "kind", "artist", "title", "year", "region", "label", "genres", "styles", "themes", "source",
   "youtube_id", "discogs_release_id", "bpm", "bpm_source", "key_root", "key_mode", "key_source", "master_rights",
-  "publishing_rights", "writers", "archive_item", "archive_file", "license_url",
+  "publishing_rights", "writers", "archive_item", "archive_file", "license_url", "is_cover",
 ].join(",");
 
 interface Row {
@@ -41,6 +41,7 @@ interface Row {
   archive_item: string | null;
   archive_file: string | null;
   license_url: string | null;
+  is_cover: boolean | null;
 }
 
 interface Contact {
@@ -100,6 +101,7 @@ function toRecord(r: Row, contacts: Map<number, Contact>): DigRecord {
         ? `https://archive.org/download/${encodeURIComponent(r.archive_item)}/${r.archive_file.split("/").map(encodeURIComponent).join("/")}`
         : null,
     licenseUrl: r.license_url,
+    isCover: !!r.is_cover,
     discogsReleaseId: r.discogs_release_id,
     masterRights: (r.master_rights ?? []).map(holder),
     publishingRights: (r.publishing_rights ?? []).map(holder),
