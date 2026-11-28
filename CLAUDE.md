@@ -143,8 +143,8 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 24, internet_archive 6,
-  retitle 5, musicbrainz 14, acousticbrainz 3, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+- GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 30, internet_archive 10,
+  retitle 10, musicbrainz 75, acousticbrainz 5, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.

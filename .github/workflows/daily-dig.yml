@@ -14,7 +14,7 @@ on:
         default: ""
       discogs_minutes:
         description: "Minutes to spend on Discogs"
-        default: "24"
+        default: "30"
       dry_run:
         description: "Fetch and count only, don't write to the database"
         type: boolean
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   dig:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,6 +47,6 @@ jobs:
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
           GETSONGBPM_KEY: ${{ secrets.GETSONGBPM_KEY }}
           ONLY: ${{ inputs.only }}
-          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '24' }}
+          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '30' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python daily.py
