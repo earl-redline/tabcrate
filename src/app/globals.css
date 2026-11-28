@@ -10,6 +10,8 @@
   --ink: #e8eaed;
   --quiet: #9aa0a6;
   --paint: #ff5a36;
+  --include: #4a90ff; /* filter bubbles that are included */
+  --exclude: #e5533d; /* filter bubbles that are left out (the "−") */
   --mint: #5fe3b8;
   --gold: #f2c14e;
   --heart: #ff6b8b;
@@ -47,10 +49,10 @@ a { color: var(--mint); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); background: var(--panel2); border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer; min-height: 32px; }
 .chip:hover { border-color: var(--quiet); }
-.chip.on { background: var(--paint); border-color: var(--paint); color: var(--deep); font-weight: 600; }
+.chip.on { background: var(--include); border-color: var(--include); color: #fff; font-weight: 600; }
 .keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .keys .chip { border-radius: 8px; padding: 6px 0; text-align: center; }
-.keys .chip.on, .modes .chip.on { background: var(--mint); border-color: var(--mint); }
+.keys .chip.on, .modes .chip.on { background: var(--include); border-color: var(--include); }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .modes .chip { border-radius: 8px; }
 .lbl { font-size: 12px; color: var(--quiet); margin: 8px 0 4px; }
@@ -95,11 +97,11 @@ a { color: var(--mint); }
 .chip .n { opacity: 0.6; font-size: 11px; }
 .chipwrap { display: inline-flex; align-items: stretch; }
 .chipwrap .chip { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.chip.out { background: transparent; border-color: #e5533d; color: #e5533d; text-decoration: line-through; }
+.chip.out { background: var(--exclude); border-color: var(--exclude); color: #fff; font-weight: 600; text-decoration: line-through; }
 .minus { border: 1px solid var(--line); border-left: none; background: var(--panel2); color: var(--quiet); border-radius: 0 999px 999px 0; padding: 0 9px 0 7px; font-size: 15px; font-weight: 700; cursor: pointer; min-height: 32px; line-height: 1; }
-.minus:hover { color: #e5533d; border-color: var(--quiet); }
-.chip.on + .minus { border-color: var(--paint); }
-.minus.on { background: #e5533d; border-color: #e5533d; color: #fff; }
+.minus:hover { color: var(--exclude); border-color: var(--quiet); }
+.chip.on + .minus { border-color: var(--include); }
+.minus.on { background: var(--exclude); border-color: var(--exclude); color: #fff; }
 .player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--deep); border: 1px solid var(--line); }
 .player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }
