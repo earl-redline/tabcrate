@@ -11,6 +11,7 @@ export function emptyFilters(): FilterState {
   return {
     chips: { genre: [], style: [], mode: [], key: [], talk: [], theme: [], type: [], era: [], region: [], source: [] },
     exclude: { genre: [], style: [], talk: [], theme: [], era: [], region: [], source: [] },
+    search: "",
     bpmMin: "",
     bpmMax: "",
     halfDouble: false,
@@ -29,6 +30,16 @@ const num = (v: string) => {
   const n = parseFloat(v);
   return Number.isFinite(n) ? n : NaN;
 };
+
+/** Words from the search box, cleaned of characters that have a special meaning in the query. */
+export function searchWords(s: string): string[] {
+  return (s || "")
+    .replace(/[*%,()"\\:]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2)
+    .slice(0, 6);
+}
 
 /** Filter conditions as [name, value] pairs, ready for a URL. */
 export function filterParams(section: SectionId, f: FilterState): [string, string][] {
@@ -76,6 +87,12 @@ export function filterParams(section: SectionId, f: FilterState): [string, strin
     } else if (f.hideUnknown) {
       p.push(["bpm", "not.is.null"]);
     }
+  }
+
+  // Search box: each word must appear in the artist, title or album name (any order, any case).
+  for (const word of searchWords(f.search)) {
+    const like = quote(`*${word}*`);
+    groups.push(`or(artist.ilike.${like},title.ilike.${like},release_title.ilike.${like})`);
   }
 
   // Exclusions ("hide anything with this"). Records with an unknown year/region are kept.
@@ -130,6 +147,7 @@ export function sanitizeFilters(raw: unknown): FilterState {
     const v = exclude[k];
     if (Array.isArray(v)) f.exclude[k] = v.filter((x): x is string => typeof x === "string" && x.length < 120).slice(0, 60);
   }
+  if (typeof r.search === "string") f.search = r.search.slice(0, 80);
   if (typeof r.bpmMin === "string") f.bpmMin = r.bpmMin.slice(0, 6);
   if (typeof r.bpmMax === "string") f.bpmMax = r.bpmMax.slice(0, 6);
   f.halfDouble = r.halfDouble === true;

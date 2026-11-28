@@ -90,6 +90,13 @@ keep things simple, and keep this file up to date when decisions change.
     through; colours are `--include` / `--exclude` in globals.css; click
     either again to bring it back). Owner's choice over a separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
     kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
+- **Search box** at the top of the filter rail: every typed word (2+ letters) must appear in the artist, title or
+  album (case-insensitive, `ilike`). It stacks with the other filters and searches within the current section.
+  `FilterState.search`, built in `filterParams`. If the catalogue gets big and search slows, add a pg_trgm index.
+- **Samples (WhoSampled-style)**: each music record links to a WhoSampled search ("look it up on WhoSampled").
+  WhoSampled has no public API and is owned by Spotify (since Nov 2025): link only, never copy its data.
+  Planned: "Samples / Sampled by" lists from MusicBrainz's CC0 recording-to-recording "samples material"
+  relationships (both directions; no timestamps, coverage limited to MusicBrainz-matched records).
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
   "Listen on YouTube", and their "Clearing this sample" panel shows the license (PD/CC0: free to sample; CC BY:
