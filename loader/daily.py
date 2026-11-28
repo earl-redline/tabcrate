@@ -33,7 +33,7 @@ SOURCES = {
     "discogs": (discogs_api.run, 30),
     "internet_archive": (internet_archive.run, 10),
     "retitle": (retitle.run, 10),
-    "musicbrainz": (musicbrainz.run, 75),
+    "musicbrainz": (musicbrainz.run, 150),
     "acousticbrainz": (acousticbrainz.run, 5),
     "getsongbpm": (getsongbpm.run, 5),
 }

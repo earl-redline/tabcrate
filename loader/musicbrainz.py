@@ -114,6 +114,7 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         # Records with cleaned-up titles first: they match far better.
         rows = db.select("select=id,artist,title,discogs_release_id,discogs_master_id&kind=eq.music"
                          "&musicbrainz_recording_id=is.null&mb_checked_at=is.null"
+                         "&source=neq.Internet%20Archive"  # almost never on MusicBrainz; measured ourselves later
                          "&order=title_checked_at.asc.nullslast,id.asc&limit=50")
         if not rows:
             break

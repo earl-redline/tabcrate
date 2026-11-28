@@ -70,7 +70,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     domain (PD Mark, CC0) or plain CC BY: no NC/ND/SA. License re-checked per item. Up to 4 MP3s per item, one record
     per file (`archive_id` = item/file). Genres mapped from subjects to Discogs names (`GENRE_WORDS`); styles only if a
     subject exactly matches a Discogs style already in the crate. Wildcard searches with "/" break archive.org's
-    search, so licenses are listed in full.
+    search, so licenses are listed in full. Skips **covers** (track title "(… cover)" / "cover version", album
+    "covers", subject "covers": the uploader can't license someone else's song) and, outside LibriVox, anything
+    dated **1926–1972** (most US recordings from then are still protected, whatever the upload says). Generic
+    reading titles get the book name: "Chapter 3: The Four Just Men". Not sent to MusicBrainz (almost never there).
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -98,7 +101,8 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
   "Listen on YouTube", and their "Clearing this sample" panel shows the license (PD/CC0: free to sample; CC BY:
-  credit the artist), the license link and item page, plus "labels can be wrong, not legal advice".
+  credit the artist), the license link and item page, plus: the license only covers what the uploader owns
+  (covers/old recordings still need clearing), labels can be wrong, not legal advice.
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).
@@ -142,7 +146,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
 - GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 30, internet_archive 10,
-  retitle 10, musicbrainz 75, acousticbrainz 5, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+  retitle 10, musicbrainz 150, acousticbrainz 5, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.

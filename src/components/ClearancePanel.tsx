@@ -85,7 +85,9 @@ function LicenseBox({ record }: { record: DigRecord }) {
         {lic.credit
           ? `It may be reused and sampled, including commercially, as long as you credit ${record.artist}.`
           : "It may be reused and sampled freely, including commercially."}{" "}
-        Labels on uploads can be wrong, so check the item page and keep a copy of the license. Not legal advice.
+        The license only covers what the uploader owns: if this is a cover of someone else&apos;s song, or an old
+        recording they didn&apos;t make, it still needs clearing. Labels on uploads can be wrong, so check the item
+        page and keep a copy of the license. Not legal advice.
       </p>
       <p className="tag" style={{ marginBottom: 14 }}>
         <a href={record.licenseUrl!} target="_blank" rel="noopener noreferrer">Read the license ↗</a>

@@ -67,6 +67,32 @@ THEME_WORDS = [
 ]
 
 
+# Covers: the uploader can license their recording, but not someone else's song, so they aren't free to sample.
+COVER_TRACK = re.compile(r"[\(\[][^\)\]]*\bcover\b[^\)\]]*[\)\]]|\bcover (song|version)s?\b", re.I)
+COVER_ALBUM = re.compile(r"\bcovers\b|\bcover (song|version)s\b", re.I)
+COVER_SUBJECT = re.compile(r"^(covers?|cover songs?|cover versions?)$", re.I)
+# US law: most recordings first published 1926–1972 are still protected (Music Modernization Act), whatever
+# the upload says. LibriVox readings are new recordings of old texts, so they're fine.
+OLD_PROTECTED = range(1926, 1973)
+TITLE_YEAR = re.compile(r"\b(19[2-7]\d)\b")
+
+
+def is_cover(track: str, album: str, subjects: list[str]) -> bool:
+    return bool(COVER_TRACK.search(track) or COVER_ALBUM.search(album) or any(COVER_SUBJECT.match(s.strip()) for s in subjects))
+
+
+def looks_old_protected(year: int | None, *texts: str) -> bool:
+    years = [year] if year else []
+    for t in texts:
+        years += [int(y) for y in TITLE_YEAR.findall(t or "")]
+    return any(y in OLD_PROTECTED for y in years)
+
+
+# Audiobook and reading titles that mean nothing alone ("Chapter 3") get the book name added.
+GENERIC_TALK = re.compile(r"^(chapter|part|section|volume|vol\.?|book|canto|letter|act|scene|preface|introduction|"
+                          r"epilogue|prologue|appendix|\d)", re.I)
+
+
 def license_ok(url: str | None) -> bool:
     if not url:
         return False
@@ -189,6 +215,11 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
     artist = (as_list(md.get("creator")) or ["Unknown artist"])[0]
     album = str(md.get("title") or item)
     year = year_from(md.get("date") or md.get("year"))
+    librivox = "librivoxaudio" in as_list(md.get("collection")) or "librivox" in item.lower()
+    if not librivox and looks_old_protected(year, album):
+        return []
+    if COVER_ALBUM.search(album) or any(COVER_SUBJECT.match(s.strip()) for s in subjects):
+        return []
     now = datetime.now(timezone.utc).isoformat()
     rows = []
     for f in audio_files(meta.get("files") or []):
@@ -196,10 +227,15 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
         if length is not None and (length < 5 or length > MAX_SECONDS[kind]):
             continue
         name = f["name"]
+        title = track_title(f)
+        if is_cover(title, album, subjects) or (not librivox and looks_old_protected(None, title)):
+            continue
+        if kind == "talk" and GENERIC_TALK.match(title) and album.lower() not in title.lower():
+            title = f"{title}: {album}"
         rows.append({
             "kind": kind,
             "artist": (f.get("creator") or artist)[:300],
-            "title": track_title(f)[:300],
+            "title": title[:300],
             "release_title": album[:300],
             "year": year,
             "genres": genres[:3],
