@@ -34,8 +34,8 @@ keep things simple, and keep this file up to date when decisions change.
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
-- `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
-  a second backlink sits in the homepage footer (`Digger.tsx`).
+- `src/app/credits/page.tsx`: data credits. List every data source we use. (GetSongBPM links removed Nov 27 since
+  we have no key; if a key ever arrives, their terms require a backlink here and in the homepage footer.)
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
@@ -78,9 +78,9 @@ keep things simple, and keep this file up to date when decisions change.
   - Wildcard: themes that cut across music and dialogue (Political, Protest, Religious, Space, Holiday, Field Recording), plus a Music/Dialogue toggle.
   - Dialogue: Discogs "Non-Music" styles (Spoken Word, Comedy, Dialogue, Speech, Interview, Radioplay, Poetry, Monolog, Education, Audiobook).
   - Shared: era, region, "pulled from" source.
-  - **Exclude**: a "Click to: + Include | ✕ Exclude" switch at the top of the rail. In Exclude mode, clicking a
-    genre/style/dialogue type/theme/era/region/source chip hides records that have it (chip turns red, struck
-    through; click again to bring it back). Exclusions always win over includes. Unknown year/region records are
+  - **Exclude (Splice-style)**: each genre/style/dialogue type/theme/era/region/source bubble has a "−" on its
+    right. Click the bubble to include it; click the "−" to leave it out (bubble turns red, struck through; click
+    either again to bring it back). Owner's choice over a separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
     kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
@@ -120,7 +120,8 @@ keep things simple, and keep this file up to date when decisions change.
   commercial use without a written agreement. Same for analysing its 30s previews.
 - Remaining BPM/key gaps: user corrections (planned), analysing audio we're allowed to use (e.g. public-domain
   Internet Archive files), or a paid API later. Never analyse YouTube audio.
-- GetSongBPM: API sign-up form was broken for us (button did nothing); optional extra if they reply. Backlinks stay.
+- GetSongBPM: API sign-up form was broken for us (button did nothing, retried Nov 27). Not needed; dropped from credits.
+  Loader step stays dormant unless a `GETSONGBPM_KEY` secret is added (then restore the backlinks).
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.

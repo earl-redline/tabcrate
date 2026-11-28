@@ -267,9 +267,6 @@ export default function Digger({ options, startupError }: Props) {
         <span>TabCrate · {options.total.toLocaleString()} records and growing</span>
         <Link href="/credits">Data credits</Link>
         <a href={reportLink()}>Report a problem ({SITE.reportEmail})</a>
-        <span>
-          BPM and key data by <a href="https://getsongbpm.com">GetSongBPM</a>
-        </span>
       </footer>
     </>
   );
