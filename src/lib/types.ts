@@ -35,6 +35,8 @@ export interface DigRecord {
   themes: string[];
   /** YouTube video id, when we have one. Without it we fall back to a YouTube search link. */
   youtubeId: string | null;
+  /** Discogs release id, for linking to its credits page. */
+  discogsReleaseId: number | null;
 }
 
 /** Every filter group that is a set of chosen options. */

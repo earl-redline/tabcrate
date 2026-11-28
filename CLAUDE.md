@@ -27,6 +27,8 @@ keep things simple, and keep this file up to date when decisions change.
 - `src/data/demo-records.ts`: demo records. BPM/key are placeholders. To be replaced by Supabase.
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
+- `src/config/clearance.ts`: sample-clearance email templates (label/recording and publisher/composition) and the
+  form fields the producer fills in. Edit wording there.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
   a second backlink sits in the homepage footer (`Digger.tsx`).
@@ -54,7 +56,10 @@ keep things simple, and keep this file up to date when decisions change.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - "Up next" shows only the next 32 matches (QUEUE_SIZE). Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
-- Clearance: folded "Clearing this sample" panel explaining master vs publishing rights. Never imply a sample is cleared.
+- Clearance: folded "Clearing this sample" panel: master vs publishing rights, links to find owners (Discogs credits,
+  BMI, ASCAP), a short form (name, track, portion, usage, release), and pre-written emails that open in the user's
+  email app (To: left blank, since we don't know owners' addresses) plus Copy buttons. Never imply a sample is cleared;
+  say it's not legal advice. Name/contact/release plan are remembered in the browser.
 - Unknown BPM/key shows "?" and is never invented.
 
 ## Data sources and rules
