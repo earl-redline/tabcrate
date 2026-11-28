@@ -17,7 +17,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -74,6 +74,11 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     the clearance panel tells them what needs clearing). Covers (track title "(… cover)" / "cover version", album
     "covers", subject "covers") are marked `is_cover` and shown with a **Cover** label. Generic reading titles get the
     book name: "Chapter 3: The Four Just Men". Not sent to MusicBrainz (almost never there; measure later).
+  - `measure.py`: **our own BPM/key measuring**, Internet Archive music only (never YouTube). ffmpeg streams ~60 s
+    of each MP3 (3 at a time), numpy estimates tempo (onset-envelope autocorrelation, double-time check, fine pass)
+    and key (note strengths vs Krumhansl-Kessler profiles). Unconfident results stay unknown. Saves
+    `bpm_source`/`key_source = 'tabcrate'`, marks `measured_at`. The workflow installs numpy for this step (the
+    only non-standard-library dependency in the loader). Synthetic tests: tempo within 0.5 BPM, keys correct.
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -141,15 +146,15 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   bpm_source/key_source; the site shows the source and says measurements are automatic.
 - **Deezer: do NOT use.** Its API terms forbid building a separate database from its content (metadata included) and
   commercial use without a written agreement. Same for analysing its 30s previews.
-- Remaining BPM/key gaps: user corrections (planned), analysing audio we're allowed to use (e.g. public-domain
-  Internet Archive files), or a paid API later. Never analyse YouTube audio.
+- Remaining BPM/key gaps: user corrections (planned), our own measuring (`measure.py`, Internet Archive files only),
+  or a paid API later. Never analyse YouTube audio.
 - GetSongBPM: API sign-up form was broken for us (button did nothing, retried Nov 27). Not needed; dropped from credits.
   Loader step stays dormant unless a `GETSONGBPM_KEY` secret is added (then restore the backlinks).
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
 - GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 30, internet_archive 10,
-  retitle 10, musicbrainz 150, acousticbrainz 5, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+  retitle 10, musicbrainz 150, acousticbrainz 5, measure 40, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.

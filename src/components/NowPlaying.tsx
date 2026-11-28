@@ -10,7 +10,12 @@ import ClearancePanel from "./ClearancePanel";
 import Player from "./Player";
 import Turntable, { deckVars } from "./Turntable";
 
-const SOURCE_NAMES: Record<string, string> = { acousticbrainz: "AcousticBrainz", getsongbpm: "GetSongBPM", user: "TabCrate users" };
+const SOURCE_NAMES: Record<string, string> = {
+  acousticbrainz: "AcousticBrainz",
+  getsongbpm: "GetSongBPM",
+  tabcrate: "TabCrate",
+  user: "TabCrate users",
+};
 const sourceName = (s: string | null) => (s ? SOURCE_NAMES[s] ?? s : null);
 
 const archiveLink = (r: DigRecord) => (r.archiveItem ? `https://archive.org/details/${encodeURIComponent(r.archiveItem)}` : null);

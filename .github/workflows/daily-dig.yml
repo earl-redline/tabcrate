@@ -27,12 +27,17 @@ concurrency:
 jobs:
   dig:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # numpy powers our own BPM/key measuring of Internet Archive audio (ffmpeg decodes the audio).
+      - name: Install numpy (and ffmpeg if missing)
+        run: |
+          pip install numpy
+          which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
       # The AcousticBrainz lookup file is built once (big download) and kept between runs.
       - name: Restore the AcousticBrainz lookup file
         uses: actions/cache@v4
