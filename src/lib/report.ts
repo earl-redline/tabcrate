@@ -15,6 +15,7 @@ export function reportLink(record?: DigRecord | null): string {
         `Record: ${record.title} – ${record.artist} (${record.year || "year unknown"})`,
         `TabCrate id: ${record.id}`,
         record.youtubeId ? `YouTube: https://www.youtube.com/watch?v=${record.youtubeId}` : "",
+        record.archiveItem ? `Internet Archive: https://archive.org/details/${record.archiveItem}` : "",
         record.discogsReleaseId ? `Discogs: https://www.discogs.com/release/${record.discogsReleaseId}` : "",
       ]
     : ["What's wrong?", ""];

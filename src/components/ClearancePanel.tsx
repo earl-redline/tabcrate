@@ -65,7 +65,43 @@ function Side({ title, holders, record, extra }: { title: string; holders: Right
   );
 }
 
+/** Plain-words name for the licenses we accept from Internet Archive. */
+function licenseName(url: string): { name: string; credit: boolean } {
+  const u = url.toLowerCase();
+  if (u.includes("publicdomain/zero")) return { name: "CC0 (public domain dedication)", credit: false };
+  if (u.includes("publicdomain/mark")) return { name: "Public Domain Mark", credit: false };
+  const v = u.match(/licenses\/by\/(\d\.\d)/)?.[1];
+  return { name: `Creative Commons Attribution${v ? ` ${v}` : ""} (CC BY)`, credit: true };
+}
+
+function LicenseBox({ record }: { record: DigRecord }) {
+  const lic = licenseName(record.licenseUrl!);
+  const page = record.archiveItem ? `https://archive.org/details/${record.archiveItem}` : null;
+  return (
+    <details className="clear-box">
+      <summary>Clearing this sample</summary>
+      <p className="tag">
+        The uploader marked this recording <b>{lic.name}</b>.{" "}
+        {lic.credit
+          ? `It may be reused and sampled, including commercially, as long as you credit ${record.artist}.`
+          : "It may be reused and sampled freely, including commercially."}{" "}
+        Labels on uploads can be wrong, so check the item page and keep a copy of the license. Not legal advice.
+      </p>
+      <p className="tag" style={{ marginBottom: 14 }}>
+        <a href={record.licenseUrl!} target="_blank" rel="noopener noreferrer">Read the license ↗</a>
+        {page && (
+          <>
+            {" · "}
+            <a href={page} target="_blank" rel="noopener noreferrer">Item page on Internet Archive ↗</a>
+          </>
+        )}
+      </p>
+    </details>
+  );
+}
+
 export default function ClearancePanel({ record }: { record: DigRecord }) {
+  if (record.licenseUrl) return <LicenseBox record={record} />;
   const talk = record.kind === "talk";
   const discogsUrl = record.discogsReleaseId ? `https://www.discogs.com/release/${record.discogsReleaseId}` : null;
   const writers = record.writers.length ? (

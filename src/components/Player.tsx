@@ -36,6 +36,18 @@ export default function Player({ record }: { record: DigRecord }) {
     }
   };
 
+  // Internet Archive records: plain audio, no video (public domain / CC BY files we may play directly).
+  if (record.audioUrl) {
+    return (
+      <div className="player audio">
+        <div className="player-bar">
+          <span>Now playing from Internet Archive · audio only</span>
+        </div>
+        <audio key={record.audioUrl} src={record.audioUrl} controls autoPlay preload="none" />
+      </div>
+    );
+  }
+
   if (!record.youtubeId) {
     return (
       <div className="player empty">

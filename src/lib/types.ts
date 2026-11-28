@@ -49,6 +49,11 @@ export interface DigRecord {
   themes: string[];
   /** YouTube video id, when we have one. Without it we fall back to a YouTube search link. */
   youtubeId: string | null;
+  /** Internet Archive item (for its page) and a direct audio file to play, when the record comes from there. */
+  archiveItem: string | null;
+  audioUrl: string | null;
+  /** Reuse license of the audio (Internet Archive records: public domain or CC BY). */
+  licenseUrl: string | null;
   /** Discogs release id, for linking to its credits page. */
   discogsReleaseId: number | null;
   /** Who to contact about the recording (label, ℗ owner) and the song (publisher). */

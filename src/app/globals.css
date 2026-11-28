@@ -105,6 +105,7 @@ a { color: var(--mint); }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }
 .player-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; color: var(--quiet); }
 .player-off span { flex: 1; }
+.player.audio audio { display: block; width: 100%; padding: 0 10px 10px; box-sizing: border-box; }
 .player-modes { display: flex; gap: 4px; flex-wrap: wrap; }
 /* Half-size player. YouTube needs at least 200 px of height, so it never gets narrower than 356 px (16:9). */
 .player.half { width: 50%; min-width: min(356px, 100%); }

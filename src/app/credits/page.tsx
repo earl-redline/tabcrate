@@ -24,9 +24,16 @@ export default function Credits() {
         <a href="https://www.discogs.com">Discogs</a>.
       </p>
 
+      <h2>Internet Archive</h2>
+      <p>
+        Audio-only records come from the <a href="https://archive.org">Internet Archive</a>. We only include items
+        their uploaders marked public domain, CC0 or CC BY, and each record links to its item page and license.
+        Recordings, readings and descriptions are by their creators, credited on each record.
+      </p>
+
       <h2>Playback</h2>
       <p>
-        Records play through YouTube. By using TabCrate you agree to the{" "}
+        Most records play through YouTube. By using TabCrate you agree to the{" "}
         <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.
       </p>
     </main>

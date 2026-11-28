@@ -1,7 +1,7 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
 -- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
--- add_title_tracking.
+-- add_title_tracking, add_internet_archive_audio.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -125,3 +125,12 @@ alter table public.records
   add column video_title text,
   add column title_checked_at timestamptz;
 create index records_title_pending_idx on public.records (id) where title_checked_at is null;
+
+-- Migration add_internet_archive_audio: Internet Archive audio records (one per audio file).
+-- archive_id = "<item>/<file>" (unique); archive_item / archive_file build the play and page links;
+-- license_url = the item's license (the loader only keeps public domain, CC0 and CC BY).
+alter table public.records
+  add column if not exists archive_item text,
+  add column if not exists archive_file text,
+  add column if not exists license_url text;
+create index if not exists records_archive_item_idx on public.records (archive_item);
