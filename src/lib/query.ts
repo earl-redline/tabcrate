@@ -3,11 +3,14 @@
 // Pure functions only, so they can be tested without a database: see src/lib/test-query.ts.
 
 import { compatibleKeyIds } from "./music";
-import type { FilterState, SectionId, SortId } from "./types";
+import type { ExcludeGroup, FilterState, SectionId, SortId } from "./types";
+
+export const EXCLUDE_GROUPS: ExcludeGroup[] = ["genre", "style", "talk", "theme", "era", "region", "source"];
 
 export function emptyFilters(): FilterState {
   return {
     chips: { genre: [], style: [], mode: [], key: [], talk: [], theme: [], type: [], era: [], region: [], source: [] },
+    exclude: { genre: [], style: [], talk: [], theme: [], era: [], region: [], source: [] },
     bpmMin: "",
     bpmMax: "",
     halfDouble: false,
@@ -75,6 +78,23 @@ export function filterParams(section: SectionId, f: FilterState): [string, strin
     }
   }
 
+  // Exclusions ("hide anything with this"). Records with an unknown year/region are kept.
+  const x = f.exclude;
+  for (const e of x.era) {
+    const d = parseInt(e, 10);
+    if (Number.isFinite(d)) groups.push(`or(year.is.null,year.lt.${d},year.gt.${d + 9})`);
+  }
+  if (x.region.length) groups.push(`or(region.is.null,region.not.in.${pgList(x.region)})`);
+  if (x.source.length) p.push(["source", `not.in.${pgList(x.source)}`]);
+  if (section === "wild") {
+    if (x.theme.length) p.push(["themes", `not.ov.${pgArray(x.theme)}`]);
+  } else if (section === "talk") {
+    if (x.talk.length) p.push(["styles", `not.ov.${pgArray(x.talk)}`]);
+  } else {
+    if (x.genre.length) p.push(["genres", `not.ov.${pgArray(x.genre)}`]);
+    if (x.style.length) p.push(["styles", `not.ov.${pgArray(x.style)}`]);
+  }
+
   if (groups.length) p.push(["and", `(${groups.join(",")})`]);
   return p;
 }
@@ -104,6 +124,11 @@ export function sanitizeFilters(raw: unknown): FilterState {
   for (const k of Object.keys(f.chips) as (keyof FilterState["chips"])[]) {
     const v = chips[k];
     if (Array.isArray(v)) f.chips[k] = v.filter((x): x is string => typeof x === "string" && x.length < 120).slice(0, 60);
+  }
+  const exclude = (r.exclude ?? {}) as Record<string, unknown>;
+  for (const k of EXCLUDE_GROUPS) {
+    const v = exclude[k];
+    if (Array.isArray(v)) f.exclude[k] = v.filter((x): x is string => typeof x === "string" && x.length < 120).slice(0, 60);
   }
   if (typeof r.bpmMin === "string") f.bpmMin = r.bpmMin.slice(0, 6);
   if (typeof r.bpmMax === "string") f.bpmMax = r.bpmMax.slice(0, 6);

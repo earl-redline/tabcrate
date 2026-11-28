@@ -74,6 +74,10 @@ keep things simple, and keep this file up to date when decisions change.
   - Wildcard: themes that cut across music and dialogue (Political, Protest, Religious, Space, Holiday, Field Recording), plus a Music/Dialogue toggle.
   - Dialogue: Discogs "Non-Music" styles (Spoken Word, Comedy, Dialogue, Speech, Interview, Radioplay, Poetry, Monolog, Education, Audiobook).
   - Shared: era, region, "pulled from" source.
+  - **Exclude**: a "Click to: + Include | ✕ Exclude" switch at the top of the rail. In Exclude mode, clicking a
+    genre/style/dialogue type/theme/era/region/source chip hides records that have it (chip turns red, struck
+    through; click again to bring it back). Exclusions always win over includes. Unknown year/region records are
+    kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
@@ -126,7 +130,8 @@ keep things simple, and keep this file up to date when decisions change.
 1. [x] Site skeleton (this commit): prototype rebuilt as a real site, settings file, separate components.
 2. [x] Database: schema applied; daily dig (Discogs API) running; site reads from Supabase.
 3. [x] Real playback: records play in the on-page YouTube player (youtube-nocookie embed).
-4. [ ] Accounts: Supabase sign-in, favorites synced across devices.
+4. [ ] Accounts (pinned by owner, Nov 27): sign-up must require an email address (verified). Supabase sign-in,
+   favorites synced across devices.
 5. [~] BPM/key data: MusicBrainz + AcousticBrainz running; GetSongBPM ready if a key arrives; user corrections next.
 6. [ ] More sources: Internet Archive, Bandcamp, etc.
 7. [ ] Design pass: background art and graffiti styling.
