@@ -164,7 +164,6 @@ def ensure_index() -> bool:
 def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     if db is None:
         return 0
-    deadline = time.time() + budget_minutes * 60
     if not os.path.exists(INDEX):
         print("AcousticBrainz: building the lookup file (first run only, takes a while)…")
     try:
@@ -172,6 +171,7 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     except Exception as e:  # don't let this step break the whole dig
         print(f"AcousticBrainz: couldn't prepare the lookup file: {e}", file=sys.stderr)
         return 0
+    deadline = time.time() + budget_minutes * 60  # start the clock after any one-off build
     con = sqlite3.connect(INDEX)
     found = checked = 0
     while time.time() < deadline - 5:
