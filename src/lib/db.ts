@@ -1,0 +1,150 @@
+// Server-side database access (runs on Vercel, never in the browser).
+// Uses Supabase's REST API directly with the public "publishable" key; row-level security
+// means it can only read the catalogue.
+
+import { filterParams, orderParam } from "./query";
+import type { DigRecord, FilterOptions, FilterState, RightsHolder, SectionId, SortId } from "./types";
+
+const URL_BASE = process.env.SUPABASE_URL;
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+
+export const dbConfigured = () => Boolean(URL_BASE && KEY);
+
+const COLUMNS = [
+  "id", "kind", "artist", "title", "year", "region", "label", "genres", "styles", "themes", "source",
+  "youtube_id", "discogs_release_id", "bpm", "key_root", "key_mode", "master_rights", "publishing_rights", "writers",
+].join(",");
+
+interface Row {
+  id: number;
+  kind: "music" | "talk";
+  artist: string;
+  title: string;
+  year: number | null;
+  region: string | null;
+  label: string | null;
+  genres: string[];
+  styles: string[];
+  themes: string[];
+  source: string;
+  youtube_id: string | null;
+  discogs_release_id: number | null;
+  bpm: number | string | null;
+  key_root: number | null;
+  key_mode: "maj" | "min" | null;
+  master_rights: { name: string; role: string; discogs_id: number | null }[];
+  publishing_rights: { name: string; role: string; discogs_id: number | null }[];
+  writers: string[];
+}
+
+interface Contact {
+  discogs_id: number;
+  emails: string[];
+  websites: string[];
+  parent_name: string | null;
+}
+
+async function rest(path: string, params: [string, string][], init: RequestInit & { count?: boolean } = {}) {
+  if (!URL_BASE || !KEY) throw new Error("Database not configured (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY).");
+  const qs = new URLSearchParams(params).toString();
+  const headers: Record<string, string> = { apikey: KEY, Accept: "application/json" };
+  if (init.count) headers.Prefer = "count=exact";
+  const res = await fetch(`${URL_BASE}/rest/v1/${path}${qs ? `?${qs}` : ""}`, { ...init, headers: { ...headers, ...(init.headers as Record<string, string>) } });
+  if (!res.ok) throw new Error(`Database error ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  const total = parseInt(res.headers.get("content-range")?.split("/")[1] ?? "", 10);
+  return { data: (await res.json()) as unknown, total: Number.isFinite(total) ? total : null };
+}
+
+async function contactsFor(rows: Row[]): Promise<Map<number, Contact>> {
+  const ids = [...new Set(rows.flatMap((r) => [...r.master_rights, ...r.publishing_rights]).map((h) => h.discogs_id).filter((x): x is number => typeof x === "number"))];
+  if (!ids.length) return new Map();
+  const { data } = await rest("rights_contacts", [
+    ["select", "discogs_id,emails,websites,parent_name"],
+    ["discogs_id", `in.(${ids.join(",")})`],
+  ], { cache: "no-store" });
+  return new Map((data as Contact[]).map((c) => [c.discogs_id, c]));
+}
+
+function toRecord(r: Row, contacts: Map<number, Contact>): DigRecord {
+  const holder = (h: Row["master_rights"][number]): RightsHolder => {
+    const c = h.discogs_id ? contacts.get(h.discogs_id) : undefined;
+    return { name: h.name, role: h.role, emails: c?.emails ?? [], websites: c?.websites ?? [], parentName: c?.parent_name ?? null };
+  };
+  const bpm = r.bpm == null ? null : Number(r.bpm);
+  return {
+    id: String(r.id),
+    kind: r.kind,
+    artist: r.artist,
+    title: r.title,
+    year: r.year ?? 0,
+    genre: r.kind === "talk" ? "Non-Music" : r.genres[0] ?? "",
+    styles: r.styles,
+    region: r.region ?? "Unknown",
+    label: r.label ?? "Unknown label",
+    source: r.source,
+    bpm: Number.isFinite(bpm) ? bpm : null,
+    key: r.key_root != null && r.key_mode ? { root: r.key_root, mode: r.key_mode } : null,
+    themes: r.themes,
+    youtubeId: r.youtube_id,
+    discogsReleaseId: r.discogs_release_id,
+    masterRights: (r.master_rights ?? []).map(holder),
+    publishingRights: (r.publishing_rights ?? []).map(holder),
+    writers: r.writers ?? [],
+  };
+}
+
+async function hydrate(rows: Row[]): Promise<DigRecord[]> {
+  const contacts = await contactsFor(rows);
+  return rows.map((r) => toRecord(r, contacts));
+}
+
+/**
+ * One page of matching records. Shuffle starts at a random point (seed) in the random
+ * dig_order column and wraps around, so every dig session gets a different order.
+ */
+export async function fetchDig(opts: {
+  section: SectionId;
+  filters: FilterState;
+  sort: SortId;
+  seed: number;
+  offset: number;
+  limit: number;
+}): Promise<{ total: number; items: DigRecord[] }> {
+  const base = filterParams(opts.section, opts.filters);
+  const order = orderParam(opts.sort);
+  const page = (extra: [string, string][], offset: number, limit: number) =>
+    rest("records", [["select", COLUMNS], ...base, ...extra, ["order", order], ["offset", String(offset)], ["limit", String(limit)]], {
+      count: true,
+      cache: "no-store",
+    });
+
+  if (opts.sort !== "random") {
+    const { data, total } = await page([], opts.offset, opts.limit);
+    return { total: total ?? 0, items: await hydrate(data as Row[]) };
+  }
+
+  const seed = Math.min(Math.max(opts.seed, 0), 1);
+  const first = await page([["dig_order", `gte.${seed}`]], opts.offset, opts.limit);
+  let rows = first.data as Row[];
+  const afterSeed = first.total ?? 0;
+  if (rows.length < opts.limit) {
+    const offset2 = Math.max(0, opts.offset - afterSeed);
+    const second = await page([["dig_order", `lt.${seed}`]], offset2, opts.limit - rows.length);
+    rows = rows.concat(second.data as Row[]);
+    return { total: afterSeed + (second.total ?? 0), items: await hydrate(rows) };
+  }
+  const { total: beforeSeed } = await rest("records", [["select", "id"], ...base, ["dig_order", `lt.${seed}`], ["limit", "1"]], { count: true, cache: "no-store" });
+  return { total: afterSeed + (beforeSeed ?? 0), items: await hydrate(rows) };
+}
+
+export async function fetchByIds(ids: string[]): Promise<DigRecord[]> {
+  const clean = ids.filter((i) => /^\d+$/.test(i)).slice(0, 200);
+  if (!clean.length) return [];
+  const { data } = await rest("records", [["select", COLUMNS], ["id", `in.(${clean.join(",")})`]], { cache: "no-store" });
+  return hydrate(data as Row[]);
+}
+
+export async function fetchFilterOptions(): Promise<FilterOptions> {
+  const { data } = await rest("rpc/filter_options", [], { method: "POST", body: "{}", headers: { "Content-Type": "application/json" }, next: { revalidate: 600 } } as RequestInit);
+  return data as FilterOptions;
+}

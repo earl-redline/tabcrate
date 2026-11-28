@@ -1,12 +1,13 @@
 "use client";
 
 // The left filter rail: section switch (Music | Wildcard | Dialogue) and every filter.
-// Filter options come from src/config/site.ts.
+// Genres, styles, eras, regions and sources come from the database (with counts);
+// section names, dialogue types and themes come from src/config/site.ts.
 
-import { DIALOGUE_TYPES, GENRES, SECTIONS, SOURCES, THEMES } from "@/config/site";
-import { availableStyles } from "@/lib/filtering";
+import { DIALOGUE_TYPES, SECTIONS, STYLE_LIMIT, THEMES } from "@/config/site";
 import { NOTES } from "@/lib/music";
-import type { ChipGroup, DigRecord, FilterState, SectionId } from "@/lib/types";
+import { eraLabel } from "@/lib/query";
+import type { ChipGroup, FilterOptions, FilterState, SectionId } from "@/lib/types";
 
 interface Props {
   open: boolean;
@@ -14,34 +15,34 @@ interface Props {
   onSection: (s: SectionId) => void;
   filters: FilterState;
   onChange: (f: FilterState) => void;
-  records: DigRecord[];
-  eras: string[];
-  regions: string[];
+  options: FilterOptions;
 }
 
-export default function FilterRail({ open, section, onSection, filters, onChange, records, eras, regions }: Props) {
+/** Styles to offer: the most common ones under the chosen genres (or overall). */
+function stylesFor(options: FilterOptions, genres: string[]): string[] {
+  const list = genres.length ? options.styles.filter((s) => genres.includes(s.genre)) : options.styles;
+  return list.slice(0, STYLE_LIMIT).map((s) => s.name);
+}
+
+export default function FilterRail({ open, section, onSection, filters, onChange, options }: Props) {
   const toggle = (group: ChipGroup, value: string) => {
     const current = filters.chips[group];
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     const chips = { ...filters.chips, [group]: next };
-    if (group === "genre") {
-      const allowed = availableStyles(next);
+    if (group === "genre" && next.length) {
+      const allowed = options.styles.filter((s) => next.includes(s.genre)).map((s) => s.name);
       chips.style = chips.style.filter((s) => allowed.includes(s));
     }
     onChange({ ...filters, chips });
   };
-  const clear = (group: ChipGroup) => {
-    onChange({
-      ...filters,
-      chips: { ...filters.chips, [group]: [] },
-      compatibleKeys: group === "key" ? false : filters.compatibleKeys,
-    });
-  };
-  const chip = (group: ChipGroup, value: string, label = value) => {
+  const clear = (group: ChipGroup) =>
+    onChange({ ...filters, chips: { ...filters.chips, [group]: [] }, compatibleKeys: group === "key" ? false : filters.compatibleKeys });
+  const chip = (group: ChipGroup, value: string, label = value, count?: number) => {
     const on = filters.chips[group].includes(value);
     return (
       <button key={value} className={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(group, value)}>
         {label}
+        {count != null && <span className="n"> {count}</span>}
       </button>
     );
   };
@@ -52,6 +53,10 @@ export default function FilterRail({ open, section, onSection, filters, onChange
     </div>
   );
   const note = SECTIONS.find((s) => s.id === section)?.note;
+  const styles = stylesFor(options, filters.chips.genre);
+  const styleCount = new Map(options.styles.map((s) => [s.name, s.n]));
+  // Keep selected styles visible even if they fall outside the top list.
+  const shownStyles = [...new Set([...filters.chips.style, ...styles])];
 
   return (
     <aside className={`rail${open ? " open" : ""}`} aria-label="Filters">
@@ -67,9 +72,11 @@ export default function FilterRail({ open, section, onSection, filters, onChange
       {section === "music" && (
         <>
           {head("Genre", "genre")}
-          <div className="chips">{Object.keys(GENRES).map((g) => chip("genre", g))}</div>
+          <div className="chips">{options.genres.map((g) => chip("genre", g.name, g.name, g.n))}</div>
           {head("Style", "style")}
-          <div className="chips">{availableStyles(filters.chips.genre).map((s) => chip("style", s))}</div>
+          <div className="chips">
+            {shownStyles.length ? shownStyles.map((s) => chip("style", s, s, styleCount.get(s))) : <span className="note">Styles appear as records arrive.</span>}
+          </div>
           {head("Major / minor", "mode")}
           <div className="modes">
             {chip("mode", "maj", "Major")}
@@ -104,10 +111,8 @@ export default function FilterRail({ open, section, onSection, filters, onChange
       {section === "wild" && (
         <>
           {head("Theme", "theme")}
-          <div className="chips">
-            {THEMES.map((t) => chip("theme", t, `${t} · ${records.filter((r) => r.themes.includes(t)).length}`))}
-          </div>
-          <p className="note" style={{ marginTop: 8 }}>Themes cut across music and dialogue. More arrive with the real catalogue.</p>
+          <div className="chips">{THEMES.map((t) => chip("theme", t, t, options.themes[t] ?? 0))}</div>
+          <p className="note" style={{ marginTop: 8 }}>Themes cut across music and dialogue. More arrive as the crate grows.</p>
           {head("Show", "type")}
           <div className="chips">
             {chip("type", "music", "Music")}
@@ -119,16 +124,16 @@ export default function FilterRail({ open, section, onSection, filters, onChange
       {section === "talk" && (
         <>
           {head("Dialogue type", "talk")}
-          <div className="chips">{DIALOGUE_TYPES.map((t) => chip("talk", t))}</div>
+          <div className="chips">{DIALOGUE_TYPES.map((t) => chip("talk", t, t, options.talk[t] ?? 0))}</div>
         </>
       )}
 
       {head("Era", "era")}
-      <div className="chips">{eras.map((e) => chip("era", e))}</div>
+      <div className="chips">{options.eras.map((d) => chip("era", String(d), eraLabel(d)))}</div>
       {head("Region", "region")}
-      <div className="chips">{regions.map((r) => chip("region", r))}</div>
+      <div className="chips">{options.regions.map((r) => chip("region", r.name, r.name, r.n))}</div>
       {head("Pulled from", "source")}
-      <div className="chips">{Object.values(SOURCES).map((s) => chip("source", s))}</div>
+      <div className="chips">{options.sources.map((s) => chip("source", s))}</div>
     </aside>
   );
 }

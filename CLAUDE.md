@@ -14,30 +14,36 @@ keep things simple, and keep this file up to date when decisions change.
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
   Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
-  `supabase/schema.sql` (keep it in sync). The site does not read from it yet.
+  `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
+  `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
-- `src/config/site.ts`: **settings**. Section names and order, genres/styles, dialogue types, Wildcard themes,
-  sources, sort options, queue size, banner text. Most change requests start here.
-- `src/lib/filtering.ts`: filter matching, ordering, the Up next queue. Different filter groups stack (AND);
-  options within a group widen (OR).
+- `src/config/site.ts`: **settings**. Section names and order, dialogue types, Wildcard themes, sort options,
+  queue/fetch sizes, style limit, banner text. Most change requests start here.
+  Genres, styles, eras, regions and sources are NOT hard-coded: they come from the database via the
+  `filter_options()` SQL function (with counts), so they always match Discogs' exact names.
+- `src/lib/query.ts`: turns filters into a Supabase REST query (pure, tested). Groups stack (AND); options within
+  a group widen (OR). Shuffle = random `dig_order` column from a random seed, wrapping around.
+- `src/lib/db.ts`: server-only database access (records page, records by id, filter options, contact lookup).
+- `src/app/api/dig/route.ts` (next page of matches) and `src/app/api/records/route.ts` (favorites by id).
 - `src/lib/music.ts`: key names, Camelot wheel, key colours, compatible keys.
 - `src/lib/types.ts`: data shapes (`DigRecord`, `FilterState`...).
-- `src/data/demo-records.ts`: demo records. BPM/key are placeholders. To be replaced by Supabase.
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
   a second backlink sits in the homepage footer (`Digger.tsx`).
-- `src/lib/test-filtering.ts`: quick logic checks. Run `npx tsx src/lib/test-filtering.ts`.
+- `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
     with `run(db, budget_minutes, dry_run) -> int` + one line in `SOURCES`.
   - `discogs_api.py`: Discogs source via the official API (token, 60 req/min, paced at ~55). Random style+year
-    searches, skips releases already stored, one record per YouTube video. Style lists live at the top of the file.
+    searches of **masters** (one per album, original year), skips masters already stored, reads the master
+    (videos, genres, styles, year) then its main release (label, country, credits). 2 requests per album.
+    One record per YouTube video. Style lists (exact Discogs names, e.g. "Bossanova") live at the top of the file.
   - `common.py`: shared helpers (YouTube ids, name cleaning, kind/themes, rights holders from release credits,
     contact details from label pages, minimal Supabase REST client).
   - Discogs contact lookups: up to CONTACT_LOOKUPS (default 400) label/company pages per run, cached in
@@ -57,12 +63,16 @@ keep things simple, and keep this file up to date when decisions change.
   - Dialogue: Discogs "Non-Music" styles (Spoken Word, Comedy, Dialogue, Speech, Interview, Radioplay, Poetry, Monolog, Education, Audiobook).
   - Shared: era, region, "pulled from" source.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
-- "Up next" shows only the next 32 matches (QUEUE_SIZE). Order options: Shuffle, BPM, Newest, Oldest, Artist.
+- "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
+  Order options: Shuffle, BPM, Newest, Oldest, Artist.
+- **Back** button: returns to the previous record, one step only (disabled until the next dig).
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
 - Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
   pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =
   publishers + songwriters, all from Discogs release credits. Contact = emails/websites/parent company from the
-  company's Discogs page; anything not found shows "Not available". Never guess an address. Never imply a sample
+  company's Discogs page, keeping only the company's own site (a name word in the web address), its social pages,
+  or an official registry (`is_contact_site` in loader/common.py); reference/history pages are dropped. Songwriters
+  come from the matching track's credits when available. Anything not found shows "Not available". Never guess an address. Never imply a sample
   is cleared; say it's not legal advice.
 - Unknown BPM/key shows "?" and is never invented.
 
@@ -86,8 +96,8 @@ keep things simple, and keep this file up to date when decisions change.
 
 ## Roadmap
 1. [x] Site skeleton (this commit): prototype rebuilt as a real site, settings file, separate components.
-2. [ ] Database: [x] schema applied; [x] daily dig (Discogs API) written; [ ] first records loaded; [ ] site reads from Supabase.
-3. [ ] Real playback: records play in the on-page YouTube player.
+2. [x] Database: schema applied; daily dig (Discogs API) running; site reads from Supabase.
+3. [x] Real playback: records play in the on-page YouTube player (youtube-nocookie embed).
 4. [ ] Accounts: Supabase sign-in, favorites synced across devices.
 5. [ ] BPM/key data: GetSongBPM lookups, then user submissions.
 6. [ ] More sources: Internet Archive, Bandcamp, etc.
@@ -95,5 +105,6 @@ keep things simple, and keep this file up to date when decisions change.
 
 ## Working rules for Claude
 - Work on a branch and open a pull request; the owner merges it, and Vercel deploys `main`.
-- Keep filter options in `src/config/site.ts`, not hard-coded in components.
-- Run the logic checks before pushing.
+- Keep curated options (sections, dialogue types, themes, sorts) in `src/config/site.ts`; data-driven options
+  come from `filter_options()`. Never hard-code Discogs genre/style names in components.
+- Run `npx tsx src/lib/test-query.ts` before pushing site changes.

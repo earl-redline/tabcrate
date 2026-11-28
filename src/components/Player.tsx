@@ -8,7 +8,7 @@ export default function Player({ record }: { record: DigRecord }) {
     return (
       <div className="player empty">
         <i>▶</i>
-        No video linked to this record yet. Real records from the database will play right here.
+        No video linked to this record yet.
       </div>
     );
   }

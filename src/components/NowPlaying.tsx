@@ -17,11 +17,13 @@ const youtubeLink = (r: DigRecord) =>
 interface Props {
   record: DigRecord | null;
   isFavorite: boolean;
+  canGoBack: boolean;
   onDig: () => void;
+  onBack: () => void;
   onToggleFavorite: () => void;
 }
 
-export default function NowPlaying({ record: r, isFavorite, onDig, onToggleFavorite }: Props) {
+export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, onBack, onToggleFavorite }: Props) {
   const [copyLabel, setCopyLabel] = useState("Copy link");
 
   async function copy() {
@@ -63,7 +65,7 @@ export default function NowPlaying({ record: r, isFavorite, onDig, onToggleFavor
         <div className="title">{r.title}</div>
         <div className="artist">{r.artist}</div>
         <div className="meta">
-          <span className="pill">{r.year}</span>
+          {r.year > 0 && <span className="pill">{r.year}</span>}
           <span className="pill">{r.genre}</span>
           {r.styles.map((s) => (
             <span className="pill" key={s}>{s}</span>
@@ -90,6 +92,9 @@ export default function NowPlaying({ record: r, isFavorite, onDig, onToggleFavor
           </div>
         )}
         <div className="btns">
+          <button className="btn ghost" onClick={onBack} disabled={!canGoBack} title={canGoBack ? "Back to the last record" : "You can go back one record after digging"}>
+            ⟲ Back
+          </button>
           <button className="btn dig" onClick={onDig}>Dig</button>
           <button className={`btn ghost${isFavorite ? " fav" : ""}`} onClick={onToggleFavorite} aria-pressed={isFavorite}>
             {isFavorite ? "♥ Favorited" : "♡ Favorite"}
