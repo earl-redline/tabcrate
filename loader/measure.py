@@ -174,7 +174,9 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                     fields.update(key_root=found["key_root"], key_mode=found["key_mode"], key_source="tabcrate")
                     key_found += 1
                 tried += 1
-                if not dry_run:
+                if dry_run:
+                    print(f"  {r['archive_item']}/{r['archive_file']}: {found or 'no confident result'}")
+                else:
                     db.update_record(r["id"], fields)
             if dry_run:
                 break
