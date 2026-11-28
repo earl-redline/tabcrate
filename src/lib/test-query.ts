@@ -74,6 +74,13 @@ check("exclude: era and region keep unknowns", get(xp, "and")[0].includes("or(ye
 const xs = sanitizeFilters({ exclude: { genre: ["Rock", 3], bogus: ["x"] } });
 check("sanitize keeps exclusions", xs.exclude.genre.length === 1 && !("bogus" in xs.exclude));
 
+const sq = emptyFilters();
+sq.search = 'Bob  James, "nautilus"*';
+const sqp = filterParams("music", sq);
+check("search: every word in artist/title/album", get(sqp, "and")[0] === '(or(artist.ilike."*Bob*",title.ilike."*Bob*",release_title.ilike."*Bob*"),or(artist.ilike."*James*",title.ilike."*James*",release_title.ilike."*James*"),or(artist.ilike."*nautilus*",title.ilike."*nautilus*",release_title.ilike."*nautilus*"))', sqp);
+check("search: one letter is ignored", filterParams("music", { ...emptyFilters(), search: "a" }).length === 1);
+check("sanitize keeps search", sanitizeFilters({ search: "dilla" }).search === "dilla");
+
 if (failures) {
   console.log(`\n${failures} check(s) failed`);
   process.exit(1);

@@ -226,7 +226,12 @@ export default function Digger({ options, startupError }: Props) {
   const emptyText =
     view === "favorites"
       ? "No favorites yet. Hit ♡ Favorite on a record to keep it here."
-      : error ?? (loading ? "Digging…" : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.");
+      : error ??
+        (loading
+          ? "Digging…"
+          : filters.search.trim()
+            ? `Nothing in ${section === "music" ? "Music" : section === "talk" ? "Dialogue" : "Wildcard"} matches "${filters.search.trim()}" with these filters. Try another section, clear some filters, or check the spelling.`
+            : "Nothing matches all these filters. Loosen one, or turn on half/double time or compatible keys.");
 
   return (
     <>

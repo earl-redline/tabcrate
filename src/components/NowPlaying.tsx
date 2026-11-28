@@ -120,6 +120,17 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
         <a className="report" href={reportLink(r)} title="Email us about this record">
           ⚑ Report a problem with this record
         </a>
+        {r.kind === "music" && (
+          <a
+            className="report"
+            href={`https://www.whosampled.com/search/?q=${encodeURIComponent(`${r.artist} ${r.title}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="See what this record samples and who sampled it"
+          >
+            ↺ Samples &amp; who sampled it: look it up on WhoSampled ↗
+          </a>
+        )}
         <ClearancePanel record={r} />
       </div>
     </section>

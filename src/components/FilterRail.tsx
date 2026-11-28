@@ -110,6 +110,20 @@ export default function FilterRail({ open, section, onSection, filters, onChange
           </button>
         ))}
       </div>
+      <div className="search">
+        <input
+          type="search"
+          placeholder="Search artist, title or album"
+          aria-label="Search artist, title or album"
+          value={filters.search}
+          onChange={(e) => onChange({ ...filters, search: e.target.value })}
+        />
+        {filters.search && (
+          <button className="clear" onClick={() => onChange({ ...filters, search: "" })} aria-label="Clear search">
+            ✕
+          </button>
+        )}
+      </div>
       <p className="note">{note}</p>
       <p className="note">Click a bubble to include it. Click its − to leave it out.</p>
 

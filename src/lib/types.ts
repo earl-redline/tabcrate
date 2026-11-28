@@ -82,6 +82,8 @@ export interface FilterState {
   chips: Record<ChipGroup, string[]>;
   /** Chips the user wants left out; always wins over "chips". */
   exclude: Record<ExcludeGroup, string[]>;
+  /** Words typed in the search box: every word must appear in the artist, title or album. */
+  search: string;
   bpmMin: string;
   bpmMax: string;
   halfDouble: boolean;
