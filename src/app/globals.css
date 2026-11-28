@@ -95,6 +95,9 @@ a { color: var(--mint); }
 .player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--deep); border: 1px solid var(--line); }
 .player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }
+.player-toggle { width: 100%; cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
+.player-toggle:hover { border-color: var(--quiet); }
+.player-bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; font-size: 12px; color: var(--quiet); }
 .player.empty i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: var(--panel2); display: grid; place-items: center; color: var(--ink); flex: none; }
 .clear-box { margin-top: 12px; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 .clear-box summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; }

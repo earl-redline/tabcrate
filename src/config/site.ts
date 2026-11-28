@@ -16,6 +16,9 @@ export const SITE = {
 /** How many records the "Up next" queue shows at once. */
 export const QUEUE_SIZE = 32;
 
+/** Whether the YouTube player starts open. Visitors can open/close it; their choice is remembered. */
+export const PLAYER_OPEN_BY_DEFAULT = false;
+
 /** How many records to fetch from the database at a time (a bit more than the queue shows). */
 export const FETCH_SIZE = 48;
 

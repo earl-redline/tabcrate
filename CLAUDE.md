@@ -66,6 +66,8 @@ keep things simple, and keep this file up to date when decisions change.
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).
+- YouTube player is **closed by default** (`PLAYER_OPEN_BY_DEFAULT` in site.ts); "Open player" / "Close player"
+  toggle, remembered per browser. YouTube's rules don't allow audio with a hidden player, so closed = silent.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
 - Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
   pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =
