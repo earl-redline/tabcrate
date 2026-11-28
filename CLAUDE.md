@@ -1,14 +1,14 @@
 # TabCrate: project notes
 
-Read this first. It is the memory of the project between sessions.
+Technical notes for working on this code: read this first.
 
 ## What this is
-TabCrate is a sample-digging website for music producers, a better-organized alternative to Samplette.
-Users filter records by genre, style, key, major/minor, BPM, era, region and source, then "dig" a random
-match that plays on the page. A browser-extension sampler is a separate, later product.
+TabCrate is a sample-digging website for music producers. Users filter records by genre, style, key,
+major/minor, BPM, era, region and source, then "dig" a random match that plays on the page.
 
-The owner is new to coding and makes changes by asking Claude. Explain changes in plain words,
-keep things simple, and keep this file up to date when decisions change.
+Explain changes in plain words, keep things simple, and keep this file up to date when the code changes.
+Product notes and the roadmap are kept privately (the owner's Claude project "TabCrate", doc
+"TabCrate Dig — Private project notes"); keep personal or business details out of this public file.
 
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
@@ -78,7 +78,7 @@ keep things simple, and keep this file up to date when decisions change.
 
 ## Decisions so far
 - Look: dark Google-grey, retro vinyl, streetwear/graffiti/skate-shop feel. Fonts: Permanent Marker + Archivo.
-  The owner likes the spinning record: keep it; it reacts to the record (glow = key colour on the Camelot
+  Keep the spinning record: it reacts to the record (glow = key colour on the Camelot
   wheel, pulse and spin = BPM; voice records glow white and breathe slowly).
 - Filter rail sections, in order: **Music | Wildcard | Dialogue**.
   - Music: genre, style (narrows to chosen genres), major/minor, key (+ compatible keys), BPM (+ half/double time), hide unknown.
@@ -88,7 +88,7 @@ keep things simple, and keep this file up to date when decisions change.
   - **Exclude (Splice-style)**: each genre/style/dialogue type/theme/era/region/source bubble has a "−" on its
     right. Click the bubble to include it (turns **blue**); click the "−" to leave it out (bubble turns **red**, struck
     through; colours are `--include` / `--exclude` in globals.css; click
-    either again to bring it back). Owner's choice over a separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
+    either again to bring it back). No separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
     kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
 - **Search box** at the top of the filter rail: every typed word (2+ letters) must appear in the artist, title or
   album (case-insensitive, `ilike`). It stacks with the other filters and searches within the current section.
@@ -105,9 +105,9 @@ keep things simple, and keep this file up to date when decisions change.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).
 - YouTube player has three sizes: **half** (default; half the deck width, never under 200 px tall, the minimum
-  YouTube allows), **full** (full width) and **closed** (silent). Owner does NOT want a tiny/corner player.
+  YouTube allows), **full** (full width) and **closed** (silent). No tiny/corner player.
   `PLAYER_DEFAULT_MODE` in site.ts; choice remembered per browser. YouTube's rules don't allow audio with a hidden
-  player or extracting audio, so never do that. Owner originally liked no player at all: future audio-only sources
+  player or extracting audio, so never do that. Audio-only sources
   (Internet Archive files, Bandcamp's audio player)
   should play without any video.
 - "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
@@ -115,7 +115,7 @@ keep things simple, and keep this file up to date when decisions change.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
 - Clearance: folded "Clearing this sample" panel that lists **who to contact**, with **✉ Email** buttons that open
   an email already addressed to that company (plus "Email all" per side), subject "Sample clearance: <title> – <artist>
-  (<year>)" and the record's details at the bottom; the producer writes the message (owner's decision: no form, no
+  (<year>)" and the record's details at the bottom; the producer writes the message (no form, no
   pre-written request letter). Helper: `clearanceLink` in `src/lib/report.ts`. Recording side = label + ℗ owner/licensees; song side =
   publishers + songwriters, all from Discogs release credits. Contact = emails/websites/parent company from the
   company's Discogs page, keeping only the company's own site (a name word in the web address), its social pages,
@@ -125,9 +125,9 @@ keep things simple, and keep this file up to date when decisions change.
 - Unknown BPM/key shows "?" and is never invented.
 
 ## Data sources and rules
-- Discogs: we use the official API with the owner's token (60 req/min authenticated) on a daily schedule.
+- Discogs: we use the official API with the project's token (60 req/min authenticated) on a daily schedule.
   Monthly dumps (CC0) are at https://data.discogs.com, but that site refuses downloads from GitHub's servers (403);
-  do NOT disguise requests to get around that. For a big one-off batch, the owner can download the dump in a browser
+  do NOT disguise requests to get around that. For a big one-off batch, someone can download the dump in a browser
   and run `loader/discogs_import.py` locally with DUMP_URL pointing at the file.
 - YouTube: play through the official embed; site must link YouTube's Terms (done on /credits). Default API quota is 10,000 units/day.
 - Data pipeline (all free): Discogs (records, genres, styles, YouTube links) -> MusicBrainz (links Discogs releases to
@@ -143,25 +143,18 @@ keep things simple, and keep this file up to date when decisions change.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 24, internet_archive 6,
+- GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 24, internet_archive 6,
   retitle 5, musicbrainz 14, acousticbrainz 3, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
-  (one-off, longer). Making the repo public would make Actions minutes free.
+  (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
 
 ## Roadmap
-1. [x] Site skeleton (this commit): prototype rebuilt as a real site, settings file, separate components.
-2. [x] Database: schema applied; daily dig (Discogs API) running; site reads from Supabase.
-3. [x] Real playback: records play in the on-page YouTube player (youtube-nocookie embed).
-4. [ ] Accounts (pinned by owner, Nov 27): sign-up must require an email address (verified). Supabase sign-in,
-   favorites synced across devices.
-5. [~] BPM/key data: MusicBrainz + AcousticBrainz running; GetSongBPM ready if a key arrives; user corrections next.
-6. [~] More sources: Internet Archive added (Nov 27). Next: our own BPM/key measuring for its audio (allowed, unlike
-   YouTube), then Bandcamp etc.
-7. [ ] Design pass: background art and graffiti styling.
+Kept in the private project notes (see "What this is").
 
 ## Working rules for Claude
 - Work on a branch and open a pull request; the owner merges it, and Vercel deploys `main`.
+- This repo is public: never commit secrets, and keep personal/business notes in the private project doc.
 - Keep curated options (sections, dialogue types, themes, sorts) in `src/config/site.ts`; data-driven options
   come from `filter_options()`. Never hard-code Discogs genre/style names in components.
 - Run `npx tsx src/lib/test-query.ts` before pushing site changes.
