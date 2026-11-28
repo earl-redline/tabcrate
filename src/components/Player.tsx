@@ -1,11 +1,11 @@
 "use client";
 
 // The YouTube player for the current record, in three sizes:
-//   "mini" – a small player docked in the corner (sound plays, stays visible while you scroll)
-//   "full" – a big player in the deck
+//   "mini" – half size, in place in the deck (the default)
+//   "full" – full width
 //   "off"  – no player (silent)
-// YouTube's rules require a visible player of at least 200×200 pixels to play sound,
-// so "mini" is the smallest way to listen. Default: PLAYER_DEFAULT_MODE in src/config/site.ts.
+// YouTube's rules require a visible player at least 200 pixels tall to play sound,
+// so the half-size player never shrinks below that. Default: PLAYER_DEFAULT_MODE in src/config/site.ts.
 // Each visitor's choice is remembered in their browser.
 
 import { useEffect, useState } from "react";
@@ -47,8 +47,8 @@ export default function Player({ record }: { record: DigRecord }) {
 
   const controls = (
     <div className="player-modes" role="group" aria-label="Player size">
-      {mode !== "mini" && <button className="clear" onClick={() => choose("mini")}>Small player</button>}
-      {mode !== "full" && <button className="clear" onClick={() => choose("full")}>Big player</button>}
+      {mode !== "mini" && <button className="clear" onClick={() => choose("mini")}>Smaller</button>}
+      {mode !== "full" && <button className="clear" onClick={() => choose("full")}>Bigger</button>}
       {mode !== "off" && <button className="clear" onClick={() => choose("off")}>✕ Close</button>}
     </div>
   );
@@ -57,7 +57,7 @@ export default function Player({ record }: { record: DigRecord }) {
     return (
       <div className="player empty player-off">
         <i>▶</i>
-        <span>Player closed. Open it to listen.</span>
+        <span>Player closed: open it to listen.</span>
         {controls}
       </div>
     );
@@ -73,28 +73,8 @@ export default function Player({ record }: { record: DigRecord }) {
     />
   );
 
-  if (mode === "mini") {
-    return (
-      <>
-        <div className="player empty player-off">
-          <i>♪</i>
-          <span>Playing in the small player (bottom corner).</span>
-          {controls}
-        </div>
-        <div className="mini-player" role="region" aria-label="Small player">
-          <div className="player-bar">
-            <span className="mini-title">{record.title}</span>
-            <button className="clear" onClick={() => choose("full")} title="Big player">⤢</button>
-            <button className="clear" onClick={() => choose("off")} title="Close player">✕</button>
-          </div>
-          {iframe}
-        </div>
-      </>
-    );
-  }
-
   return (
-    <div className="player">
+    <div className={`player${mode === "mini" ? " half" : ""}`}>
       <div className="player-bar">
         <span>Now playing on YouTube</span>
         {controls}

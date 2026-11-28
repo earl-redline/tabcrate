@@ -98,11 +98,8 @@ a { color: var(--mint); }
 .player-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; color: var(--quiet); }
 .player-off span { flex: 1; }
 .player-modes { display: flex; gap: 4px; flex-wrap: wrap; }
-/* Small player: YouTube requires at least 200×200 px, so the video area is exactly that tall. */
-.mini-player { position: fixed; right: 16px; bottom: 16px; width: 240px; z-index: 50; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
-.mini-player iframe { display: block; width: 240px; height: 200px; border: 0; }
-.mini-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
-@media (max-width: 560px) { .mini-player { right: 8px; bottom: 8px; } }
+/* Half-size player. YouTube needs at least 200 px of height, so it never gets narrower than 356 px (16:9). */
+.player.half { width: 50%; min-width: min(356px, 100%); }
 .player.empty i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: var(--panel2); display: grid; place-items: center; color: var(--ink); flex: none; }
 .clear-box { margin-top: 12px; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 .clear-box summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; }
@@ -152,6 +149,7 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
   .meta, .stats, .btns { justify-content: center; }
   .rights { grid-template-columns: 1fr; }
   .clear-box, .player { text-align: left; }
+  .player.half { margin-inline: auto; }
 }
 @media (max-width: 560px) {
   .item { grid-template-columns: 40px minmax(0, 1fr) auto; }

@@ -66,10 +66,11 @@ keep things simple, and keep this file up to date when decisions change.
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).
-- YouTube player has three sizes: **small** (default; 240×200 docked bottom-right, the smallest YouTube allows
-  is 200×200), **big** (in the deck) and **closed** (silent). `PLAYER_DEFAULT_MODE` in site.ts; choice remembered per
-  browser. YouTube's rules don't allow audio with a hidden player or extracting audio, so never do that. Owner
-  originally liked no player at all: future audio-only sources (Internet Archive files, Bandcamp's audio player)
+- YouTube player has three sizes: **half** (default; half the deck width, never under 200 px tall, the minimum
+  YouTube allows), **full** (full width) and **closed** (silent). Owner does NOT want a tiny/corner player.
+  `PLAYER_DEFAULT_MODE` in site.ts; choice remembered per browser. YouTube's rules don't allow audio with a hidden
+  player or extracting audio, so never do that. Owner originally liked no player at all: future audio-only sources
+  (Internet Archive files, Bandcamp's audio player)
   should play without any video.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
 - Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no

@@ -16,7 +16,7 @@ export const SITE = {
 /** How many records the "Up next" queue shows at once. */
 export const QUEUE_SIZE = 32;
 
-/** YouTube player size: "mini" (small, docked in the corner), "full" (big, in the deck) or "off" (closed, silent).
+/** YouTube player size: "mini" (half size, the default), "full" (full width) or "off" (closed, silent).
  *  This is the starting size; visitors can switch, and their choice is remembered. */
 export type PlayerMode = "mini" | "full" | "off";
 export const PLAYER_DEFAULT_MODE: PlayerMode = "mini";
