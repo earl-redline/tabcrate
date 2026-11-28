@@ -15,6 +15,8 @@ keep things simple, and keep this file up to date when decisions change.
   Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
   `supabase/schema.sql` (keep it in sync). The site does not read from it yet.
+  Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
+  add_rights_holders. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -27,8 +29,6 @@ keep things simple, and keep this file up to date when decisions change.
 - `src/data/demo-records.ts`: demo records. BPM/key are placeholders. To be replaced by Supabase.
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
-- `src/config/clearance.ts`: sample-clearance email templates (label/recording and publisher/composition) and the
-  form fields the producer fills in. Edit wording there.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. **Must keep the GetSongBPM backlink** (their API terms require it);
   a second backlink sits in the homepage footer (`Digger.tsx`).
@@ -38,7 +38,10 @@ keep things simple, and keep this file up to date when decisions change.
     with `run(db, budget_minutes, dry_run) -> int` + one line in `SOURCES`.
   - `discogs_api.py`: Discogs source via the official API (token, 60 req/min, paced at ~55). Random style+year
     searches, skips releases already stored, one record per YouTube video. Style lists live at the top of the file.
-  - `common.py`: shared helpers (YouTube ids, name cleaning, kind/themes, minimal Supabase REST client).
+  - `common.py`: shared helpers (YouTube ids, name cleaning, kind/themes, rights holders from release credits,
+    contact details from label pages, minimal Supabase REST client).
+  - Discogs contact lookups: up to CONTACT_LOOKUPS (default 400) label/company pages per run, cached in
+    `rights_contacts` so each company is fetched once.
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -56,10 +59,11 @@ keep things simple, and keep this file up to date when decisions change.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - "Up next" shows only the next 32 matches (QUEUE_SIZE). Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
-- Clearance: folded "Clearing this sample" panel: master vs publishing rights, links to find owners (Discogs credits,
-  BMI, ASCAP), a short form (name, track, portion, usage, release), and pre-written emails that open in the user's
-  email app (To: left blank, since we don't know owners' addresses) plus Copy buttons. Never imply a sample is cleared;
-  say it's not legal advice. Name/contact/release plan are remembered in the browser.
+- Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
+  pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =
+  publishers + songwriters, all from Discogs release credits. Contact = emails/websites/parent company from the
+  company's Discogs page; anything not found shows "Not available". Never guess an address. Never imply a sample
+  is cleared; say it's not legal advice.
 - Unknown BPM/key shows "?" and is never invented.
 
 ## Data sources and rules

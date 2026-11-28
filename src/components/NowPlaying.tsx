@@ -100,7 +100,7 @@ export default function NowPlaying({ record: r, isFavorite, onDig, onToggleFavor
           <button className="btn ghost" onClick={copy}>{copyLabel}</button>
         </div>
         <Player record={r} />
-        <ClearancePanel record={r} link={youtubeLink(r)} />
+        <ClearancePanel record={r} />
       </div>
     </section>
   );

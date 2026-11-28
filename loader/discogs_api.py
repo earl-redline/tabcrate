@@ -19,7 +19,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from common import SOURCE_YOUTUBE, Supabase, clean_name, kind_for, themes_for, track_title, youtube_id
+from common import (SOURCE_YOUTUBE, Supabase, clean_name, contact_from_label, kind_for, rights_from_release,
+                    themes_for, track_title, youtube_id)
 from regions import region_for
 
 API = "https://api.discogs.com"
@@ -87,6 +88,7 @@ def release_rows(rel: dict, videos_per_release: int) -> list[dict]:
     label = clean_name(labels[0].get("name", "")) if labels else None
     country = rel.get("country") or None
     year = rel.get("year") or None
+    master_rights, publishing_rights, writers = rights_from_release(rel)
     rows = []
     for v in videos:
         yid = youtube_id(v.get("uri"))
@@ -108,10 +110,31 @@ def release_rows(rel: dict, videos_per_release: int) -> list[dict]:
             "youtube_id": yid,
             "discogs_release_id": rel.get("id"),
             "discogs_master_id": rel.get("master_id") or None,
+            "master_rights": master_rights,
+            "publishing_rights": publishing_rights,
+            "writers": writers,
         })
         if len(rows) >= videos_per_release:
             break
     return rows
+
+
+def look_up_contacts(client: DiscogsClient, db: Supabase, rows: list[dict], deadline: float, limit: int) -> int:
+    """Fetch Discogs pages for labels/publishers we haven't looked up yet, and store their contact details."""
+    if limit <= 0:
+        return 0
+    ids = list(dict.fromkeys(e["discogs_id"] for r in rows for e in r["master_rights"] + r["publishing_rights"]
+                             if e.get("discogs_id")))
+    new = [i for i in ids if i not in db.known_contact_ids(ids)][:limit]
+    contacts = []
+    for cid in new:
+        if time.time() > deadline - 5:
+            break
+        page = client.get(f"/labels/{cid}")
+        if page and page.get("id"):
+            contacts.append(contact_from_label(page))
+    db.upsert_contacts(contacts)
+    return len(contacts)
 
 
 def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
@@ -124,6 +147,8 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     per_release = int(os.environ.get("VIDEOS_PER_RELEASE", 2))
     dialogue_share = float(os.environ.get("DIALOGUE_SHARE", 0.15))
 
+    contact_limit = int(os.environ.get("CONTACT_LOOKUPS", 400))
+    contacts_looked_up = 0
     client = DiscogsClient(token)
     deadline = time.time() + budget_minutes * 60
     written = searched = 0
@@ -152,7 +177,9 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                 batch.extend(release_rows(rel, per_release))
         if batch and db and not dry_run:
             db.insert_records(batch)
+            contacts_looked_up += look_up_contacts(client, db, batch, deadline, contact_limit - contacts_looked_up)
         written += len(batch)
         print(f"  Discogs: {style} {year} p{page}: +{len(batch)} records ({written} this run, {client.requests} requests)")
-    print(f"Discogs: done. {written} records from {searched} searches, {client.requests} requests.")
+    print(f"Discogs: done. {written} records from {searched} searches, {contacts_looked_up} contact pages, "
+          f"{client.requests} requests.")
     return written

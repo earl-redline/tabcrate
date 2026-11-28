@@ -14,6 +14,17 @@ export interface MusicalKey {
   mode: Mode;
 }
 
+/** A company or person holding rights on a record, with contact details when Discogs lists them. */
+export interface RightsHolder {
+  name: string;
+  /** e.g. "Label", "Phonographic Copyright (p)", "Published By". */
+  role: string;
+  emails: string[];
+  websites: string[];
+  /** Parent company, if the label was bought or is part of a group. */
+  parentName: string | null;
+}
+
 /** One record (or voice clip) in the crate. */
 export interface DigRecord {
   id: string;
@@ -37,6 +48,10 @@ export interface DigRecord {
   youtubeId: string | null;
   /** Discogs release id, for linking to its credits page. */
   discogsReleaseId: number | null;
+  /** Who to contact about the recording (label, ℗ owner) and the song (publisher). */
+  masterRights: RightsHolder[];
+  publishingRights: RightsHolder[];
+  writers: string[];
 }
 
 /** Every filter group that is a set of chosen options. */

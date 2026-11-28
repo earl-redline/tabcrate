@@ -1,5 +1,6 @@
 -- TabCrate database (Supabase / Postgres).
--- APPLIED on 2026-11-27 as migration "create_catalogue_and_favorites".
+-- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
+-- tighten_public_role_privileges, add_rights_holders.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -73,3 +74,33 @@ create policy "own favorites: add" on public.favorites
   for insert to authenticated with check ((select auth.uid()) = user_id);
 create policy "own favorites: remove" on public.favorites
   for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- grant_table_privileges + tighten_public_role_privileges
+grant select, insert, update, delete on public.records to service_role;
+grant select, insert, update, delete on public.favorites to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant select on public.records to anon, authenticated;
+grant select, insert, delete on public.favorites to authenticated;
+revoke truncate, references, trigger on public.records, public.favorites from anon, authenticated;
+
+-- add_rights_holders: who to contact for clearance, from Discogs credits.
+-- Each entry: {"name": "...", "role": "Label" | "Phonographic Copyright (p)" | "Published By" | ..., "discogs_id": 123}
+alter table public.records
+  add column master_rights     jsonb  not null default '[]',
+  add column publishing_rights jsonb  not null default '[]',
+  add column writers           text[] not null default '{}';
+
+create table public.rights_contacts (
+  discogs_id        bigint primary key,
+  name              text not null,
+  emails            text[] not null default '{}',
+  websites          text[] not null default '{}',
+  parent_name       text,
+  parent_discogs_id bigint,
+  fetched_at        timestamptz not null default now()
+);
+alter table public.rights_contacts enable row level security;
+create policy "rights contacts are public" on public.rights_contacts
+  for select to anon, authenticated using (true);
+grant select on public.rights_contacts to anon, authenticated;
+grant select, insert, update, delete on public.rights_contacts to service_role;

@@ -101,13 +101,11 @@ a { color: var(--mint); }
 .rights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 .right { background: var(--panel2); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .right h4 { margin: 0 0 4px; font-size: 13px; color: var(--mint); }
-.clear-step { margin: 16px 0 8px; font-size: 14px; }
-.clear-links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
-.clear-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
-.clear-form label { display: grid; gap: 4px; font-size: 12px; color: var(--quiet); }
-.clear-form .num { font-size: 15px; padding: 7px 10px; }
-.clear-send { margin: 8px 0; }
-@media (max-width: 560px) { .clear-form { grid-template-columns: 1fr; } }
+.holders { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }
+.holder b { color: var(--ink); }
+.holder .role { color: var(--quiet); }
+.holder .how { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
+.na { color: var(--quiet); font-style: italic; }
 
 /* Queue + favorites */
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 10px; }
