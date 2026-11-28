@@ -30,11 +30,11 @@ from common import Supabase
 # Planned: our own BPM/key measuring for Internet Archive audio, user corrections.
 # Deezer is deliberately NOT used: its API terms forbid storing its data in our own database.
 SOURCES = {
-    "discogs": (discogs_api.run, 24),
-    "internet_archive": (internet_archive.run, 6),
-    "retitle": (retitle.run, 5),
-    "musicbrainz": (musicbrainz.run, 14),
-    "acousticbrainz": (acousticbrainz.run, 3),
+    "discogs": (discogs_api.run, 30),
+    "internet_archive": (internet_archive.run, 10),
+    "retitle": (retitle.run, 10),
+    "musicbrainz": (musicbrainz.run, 75),
+    "acousticbrainz": (acousticbrainz.run, 5),
     "getsongbpm": (getsongbpm.run, 5),
 }
 
