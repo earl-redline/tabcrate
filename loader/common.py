@@ -44,6 +44,58 @@ def track_title(video_title: str, artist: str) -> str:
     return video_title
 
 
+MASTER_ROLES = re.compile(r"phonographic|copyright \(p\)|licensed (to|from)|record company|marketed by", re.I)
+PUBLISHING_ROLES = re.compile(r"published by|publishing|administered by|copyright \(c\)", re.I)
+WRITER_ROLES = re.compile(r"written|composed|songwriter|lyrics by|music by", re.I)
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+URL = re.compile(r"https?://[^\s<>\"']+")
+
+
+def rights_from_release(rel: dict) -> tuple[list[dict], list[dict], list[str]]:
+    """Who holds the rights, from a Discogs release: (recording side, publishing side, songwriters)."""
+    master: list[dict] = []
+    publishing: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(target: list[dict], name: str, role: str, discogs_id) -> None:
+        name = clean_name(name or "")
+        if not name or name.lower().startswith("not on label") or (name, role) in seen:
+            return
+        seen.add((name, role))
+        target.append({"name": name, "role": role, "discogs_id": discogs_id if isinstance(discogs_id, int) else None})
+
+    for lab in rel.get("labels") or []:
+        add(master, lab.get("name", ""), "Label", lab.get("id"))
+    for co in rel.get("companies") or []:
+        role = co.get("entity_type_name") or ""
+        if MASTER_ROLES.search(role):
+            add(master, co.get("name", ""), role, co.get("id"))
+        elif PUBLISHING_ROLES.search(role):
+            add(publishing, co.get("name", ""), role, co.get("id"))
+    people = list(rel.get("extraartists") or [])
+    for track in rel.get("tracklist") or []:
+        people += track.get("extraartists") or []
+    writers = list(dict.fromkeys(clean_name(p.get("anv") or p.get("name") or "")
+                                 for p in people if WRITER_ROLES.search(p.get("role") or "")))
+    return master[:8], publishing[:8], [w for w in writers if w][:12]
+
+
+def contact_from_label(label: dict) -> dict:
+    """Contact details from a Discogs label/company page. Only what the page lists; nothing guessed."""
+    text = label.get("contact_info") or ""
+    sites = [u for u in (label.get("urls") or []) if isinstance(u, str) and u.startswith("http")]
+    sites += [u.rstrip(".,);") for u in URL.findall(text)]
+    parent = label.get("parent_label") or {}
+    return {
+        "discogs_id": label["id"],
+        "name": clean_name(label.get("name") or ""),
+        "emails": list(dict.fromkeys(EMAIL.findall(text)))[:5],
+        "websites": list(dict.fromkeys(sites))[:5],
+        "parent_name": clean_name(parent.get("name") or "") or None,
+        "parent_discogs_id": parent.get("id"),
+    }
+
+
 def kind_for(genres: list[str]) -> str:
     return "talk" if genres and all(g == "Non-Music" for g in genres) else "music"
 
@@ -89,6 +141,19 @@ class Supabase:
             rows = self._call("GET", f"/records?select=discogs_release_id&discogs_release_id=in.({chunk})")
             found |= {r["discogs_release_id"] for r in rows or []}
         return found
+
+    def known_contact_ids(self, ids: list[int]) -> set[int]:
+        found: set[int] = set()
+        for i in range(0, len(ids), 100):
+            chunk = ",".join(str(x) for x in ids[i:i + 100])
+            rows = self._call("GET", f"/rights_contacts?select=discogs_id&discogs_id=in.({chunk})")
+            found |= {r["discogs_id"] for r in rows or []}
+        return found
+
+    def upsert_contacts(self, rows: list[dict]) -> None:
+        if rows:
+            self._call("POST", "/rights_contacts?on_conflict=discogs_id", rows,
+                       {"Prefer": "resolution=merge-duplicates,return=minimal"})
 
     def insert_records(self, rows: list[dict]) -> None:
         if rows:
