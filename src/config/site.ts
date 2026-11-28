@@ -11,6 +11,8 @@ export const SITE = {
   tagline: "Dig smarter: stack every filter, or use one",
   /** Shown while BPM/key values are still placeholders. Set to "" to hide. */
   banner: "Early preview: new records and BPM/key data arrive daily",
+  /** Where "Report a problem" emails go. */
+  reportEmail: "tabcrate@gmail.com",
 };
 
 /** How many records the "Up next" queue shows at once. */
