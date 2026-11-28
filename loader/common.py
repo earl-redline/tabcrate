@@ -96,10 +96,19 @@ class Supabase:
                        {"Prefer": "resolution=ignore-duplicates,return=minimal"})
 
     def count_records(self) -> int | None:
-        req = urllib.request.Request(self.base + "/records?select=id", headers={**self.headers, "Prefer": "count=exact", "Range": "0-0"})
+        """Total records, or None (with the reason printed) if the database can't be read."""
+        req = urllib.request.Request(self.base + "/records?select=id&limit=1", headers={**self.headers, "Prefer": "count=exact"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 total = r.headers.get("Content-Range", "").split("/")[-1]
                 return int(total) if total.isdigit() else None
-        except urllib.error.URLError:
+        except urllib.error.HTTPError as e:
+            print(f"  Couldn't read the database ({e.code}): {e.read().decode(errors='replace')[:300]}")
+            if e.code in (401, 403):
+                print("  -> Check the SUPABASE_SECRET_KEY secret: it should be the secret key (sb_secret_...) or service_role key.")
+            if e.code == 404:
+                print("  -> Check the SUPABASE_URL secret: it should be https://<project>.supabase.co with nothing after it.")
+            return None
+        except urllib.error.URLError as e:
+            print(f"  Couldn't reach the database: {e} -> check the SUPABASE_URL secret.")
             return None
