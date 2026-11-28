@@ -77,15 +77,30 @@ function licenseName(url: string): { name: string; credit: boolean } {
 function LicenseBox({ record }: { record: DigRecord }) {
   const lic = licenseName(record.licenseUrl!);
   const page = record.archiveItem ? `https://archive.org/details/${record.archiveItem}` : null;
+  const librivox = (record.archiveItem ?? "").toLowerCase().includes("librivox");
+  const oldRecording = !librivox && record.year != null && record.year >= 1926 && record.year <= 1972;
   return (
     <details className="clear-box">
       <summary>Clearing this sample</summary>
       <p className="tag">
         The uploader marked this recording <b>{lic.name}</b>.{" "}
-        {lic.credit
-          ? `It may be reused and sampled, including commercially, as long as you credit ${record.artist}.`
-          : "It may be reused and sampled freely, including commercially."}{" "}
-        Labels on uploads can be wrong, so check the item page and keep a copy of the license. Not legal advice.
+        {record.isCover ? (
+          <>
+            <b>This is a cover of someone else&apos;s song.</b> That license only covers the uploader&apos;s recording:
+            using it in a released track still means clearing the song with its writers or publisher.
+          </>
+        ) : oldRecording ? (
+          <>
+            <b>This is an old recording ({record.year}).</b> In the US, most recordings from 1926 to 1972 are still
+            protected, so the public-domain label may be wrong. Check before releasing anything with it.
+          </>
+        ) : lic.credit ? (
+          `It may be reused and sampled, including commercially, as long as you credit ${record.artist}.`
+        ) : (
+          "It may be reused and sampled freely, including commercially."
+        )}{" "}
+        The license only covers what the uploader owns, and labels on uploads can be wrong, so check the item page and
+        keep a copy of the license. Not legal advice.
       </p>
       <p className="tag" style={{ marginBottom: 14 }}>
         <a href={record.licenseUrl!} target="_blank" rel="noopener noreferrer">Read the license ↗</a>

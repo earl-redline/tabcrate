@@ -79,6 +79,7 @@ a { color: var(--mint); }
 .artist { font-size: 18px; color: var(--mint); font-weight: 600; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
 .pill { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 13px; white-space: nowrap; }
+.pill.cover { border-color: #e5533d; color: #ff8a73; }
 .pill.theme { border-color: var(--gold); color: var(--gold); }
 .src { font-size: 13px; color: var(--quiet); margin-bottom: 12px; }
 .src b { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--kc); }

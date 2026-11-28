@@ -54,6 +54,8 @@ export interface DigRecord {
   audioUrl: string | null;
   /** Reuse license of the audio (Internet Archive records: public domain or CC BY). */
   licenseUrl: string | null;
+  /** A cover of someone else's song (the song still needs clearing). */
+  isCover: boolean;
   /** Discogs release id, for linking to its credits page. */
   discogsReleaseId: number | null;
   /** Who to contact about the recording (label, ℗ owner) and the song (publisher). */
