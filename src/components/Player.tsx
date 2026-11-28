@@ -1,36 +1,39 @@
 "use client";
 
-// The YouTube player for the current record. Closed by default (see PLAYER_OPEN_BY_DEFAULT);
-// the visitor's choice is remembered in their browser. YouTube's rules don't allow playing a
-// video with the player hidden, so a closed player means no sound until it's opened.
+// The YouTube player for the current record, in three sizes:
+//   "mini" – a small player docked in the corner (sound plays, stays visible while you scroll)
+//   "full" – a big player in the deck
+//   "off"  – no player (silent)
+// YouTube's rules require a visible player of at least 200×200 pixels to play sound,
+// so "mini" is the smallest way to listen. Default: PLAYER_DEFAULT_MODE in src/config/site.ts.
+// Each visitor's choice is remembered in their browser.
 
 import { useEffect, useState } from "react";
-import { PLAYER_OPEN_BY_DEFAULT } from "@/config/site";
+import { PLAYER_DEFAULT_MODE, type PlayerMode } from "@/config/site";
 import type { DigRecord } from "@/lib/types";
 
-const STORAGE_KEY = "tabcrate-player-open";
+const STORAGE_KEY = "tabcrate-player-mode";
+const MODES: PlayerMode[] = ["mini", "full", "off"];
 
 export default function Player({ record }: { record: DigRecord }) {
-  const [open, setOpen] = useState(PLAYER_OPEN_BY_DEFAULT);
+  const [mode, setMode] = useState<PlayerMode>(PLAYER_DEFAULT_MODE);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved !== null) setOpen(saved === "1");
+      const saved = localStorage.getItem(STORAGE_KEY) as PlayerMode | null;
+      if (saved && MODES.includes(saved)) setMode(saved);
     } catch {
       /* keep the default */
     }
   }, []);
 
-  const toggle = () => {
-    setOpen((o) => {
-      try {
-        localStorage.setItem(STORAGE_KEY, o ? "0" : "1");
-      } catch {
-        /* ignore */
-      }
-      return !o;
-    });
+  const choose = (m: PlayerMode) => {
+    setMode(m);
+    try {
+      localStorage.setItem(STORAGE_KEY, m);
+    } catch {
+      /* ignore */
+    }
   };
 
   if (!record.youtubeId) {
@@ -42,12 +45,51 @@ export default function Player({ record }: { record: DigRecord }) {
     );
   }
 
-  if (!open) {
+  const controls = (
+    <div className="player-modes" role="group" aria-label="Player size">
+      {mode !== "mini" && <button className="clear" onClick={() => choose("mini")}>Small player</button>}
+      {mode !== "full" && <button className="clear" onClick={() => choose("full")}>Big player</button>}
+      {mode !== "off" && <button className="clear" onClick={() => choose("off")}>✕ Close</button>}
+    </div>
+  );
+
+  if (mode === "off") {
     return (
-      <button className="player empty player-toggle" onClick={toggle} aria-expanded={false}>
+      <div className="player empty player-off">
         <i>▶</i>
-        Open player to listen
-      </button>
+        <span>Player closed. Open it to listen.</span>
+        {controls}
+      </div>
+    );
+  }
+
+  const iframe = (
+    <iframe
+      key={record.youtubeId}
+      src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(record.youtubeId)}?autoplay=1&rel=0`}
+      title={`${record.artist} – ${record.title}`}
+      allow="autoplay; encrypted-media; picture-in-picture"
+      allowFullScreen
+    />
+  );
+
+  if (mode === "mini") {
+    return (
+      <>
+        <div className="player empty player-off">
+          <i>♪</i>
+          <span>Playing in the small player (bottom corner).</span>
+          {controls}
+        </div>
+        <div className="mini-player" role="region" aria-label="Small player">
+          <div className="player-bar">
+            <span className="mini-title">{record.title}</span>
+            <button className="clear" onClick={() => choose("full")} title="Big player">⤢</button>
+            <button className="clear" onClick={() => choose("off")} title="Close player">✕</button>
+          </div>
+          {iframe}
+        </div>
+      </>
     );
   }
 
@@ -55,14 +97,9 @@ export default function Player({ record }: { record: DigRecord }) {
     <div className="player">
       <div className="player-bar">
         <span>Now playing on YouTube</span>
-        <button className="clear" onClick={toggle} aria-expanded={true}>✕ Close player</button>
+        {controls}
       </div>
-      <iframe
-        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(record.youtubeId)}?autoplay=1&rel=0`}
-        title={`${record.artist} – ${record.title}`}
-        allow="autoplay; encrypted-media; picture-in-picture"
-        allowFullScreen
-      />
+      {iframe}
     </div>
   );
 }
