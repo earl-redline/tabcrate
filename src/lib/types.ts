@@ -42,6 +42,9 @@ export interface DigRecord {
   bpm: number | null;
   /** null = not known yet. */
   key: MusicalKey | null;
+  /** Where the BPM / key came from, e.g. "acousticbrainz" (null when unknown). */
+  bpmSource: string | null;
+  keySource: string | null;
   /** Cross-cutting themes used by the Wildcard section (Political, Religious...). */
   themes: string[];
   /** YouTube video id, when we have one. Without it we fall back to a YouTube search link. */

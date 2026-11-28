@@ -15,7 +15,9 @@ export default function Credits() {
 
       <h2>BPM and key data</h2>
       <p>
-        Tempo and key information is provided by <a href="https://getsongbpm.com">GetSongBPM</a>.
+        Tempo and key measurements come from <a href="https://acousticbrainz.org">AcousticBrainz</a> (CC0), matched
+        to records through <a href="https://musicbrainz.org">MusicBrainz</a> (CC0). Tempo and key information is also
+        provided by <a href="https://getsongbpm.com">GetSongBPM</a>. Measurements are automatic and can be off.
       </p>
 
       <h2>Record information</h2>

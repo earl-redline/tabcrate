@@ -12,7 +12,8 @@ export const dbConfigured = () => Boolean(URL_BASE && KEY);
 
 const COLUMNS = [
   "id", "kind", "artist", "title", "year", "region", "label", "genres", "styles", "themes", "source",
-  "youtube_id", "discogs_release_id", "bpm", "key_root", "key_mode", "master_rights", "publishing_rights", "writers",
+  "youtube_id", "discogs_release_id", "bpm", "bpm_source", "key_root", "key_mode", "key_source", "master_rights",
+  "publishing_rights", "writers",
 ].join(",");
 
 interface Row {
@@ -30,7 +31,9 @@ interface Row {
   youtube_id: string | null;
   discogs_release_id: number | null;
   bpm: number | string | null;
+  bpm_source: string | null;
   key_root: number | null;
+  key_source: string | null;
   key_mode: "maj" | "min" | null;
   master_rights: { name: string; role: string; discogs_id: number | null }[];
   publishing_rights: { name: string; role: string; discogs_id: number | null }[];
@@ -84,6 +87,8 @@ function toRecord(r: Row, contacts: Map<number, Contact>): DigRecord {
     source: r.source,
     bpm: Number.isFinite(bpm) ? bpm : null,
     key: r.key_root != null && r.key_mode ? { root: r.key_root, mode: r.key_mode } : null,
+    bpmSource: r.bpm_source,
+    keySource: r.key_source,
     themes: r.themes,
     youtubeId: r.youtube_id,
     discogsReleaseId: r.discogs_release_id,

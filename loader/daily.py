@@ -16,13 +16,21 @@ import os
 import sys
 import time
 
+import acousticbrainz
 import discogs_api
+import getsongbpm
+import musicbrainz
 from common import Supabase
 
-# name -> (run function, default minutes per daily run). Planned next: musicbrainz/acousticbrainz (BPM + key),
-# deezer (BPM gaps), internet_archive (dialogue), youtube (official API, quota-limited).
+# name -> (run function, default minutes per daily run), run in this order.
+# discogs adds records; musicbrainz links them to MusicBrainz recordings; acousticbrainz and getsongbpm
+# fill in BPM and key. Planned: internet_archive (dialogue, audio-only), user corrections.
+# Deezer is deliberately NOT used: its API terms forbid storing its data in our own database.
 SOURCES = {
-    "discogs": (discogs_api.run, 40),
+    "discogs": (discogs_api.run, 30),
+    "musicbrainz": (musicbrainz.run, 12),
+    "acousticbrainz": (acousticbrainz.run, 5),
+    "getsongbpm": (getsongbpm.run, 5),
 }
 
 

@@ -10,7 +10,7 @@ export const SITE = {
   name: "TabCrate",
   tagline: "Dig smarter: stack every filter, or use one",
   /** Shown while BPM/key values are still placeholders. Set to "" to hide. */
-  banner: "Early preview: the crate grows every day; BPM and key data coming soon",
+  banner: "Early preview: new records and BPM/key data arrive daily",
 };
 
 /** How many records the "Up next" queue shows at once. */
