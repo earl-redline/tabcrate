@@ -20,8 +20,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from datetime import datetime, timezone
+
 from common import (SOURCE_YOUTUBE, Supabase, clean_name, contact_from_label, kind_for, rights_from_release,
-                    themes_for, track_title, youtube_id)
+                    themes_for, youtube_id)
+from matching import title_from_tracklist
 from regions import region_for
 
 API = "https://api.discogs.com"
@@ -91,17 +94,23 @@ def release_rows(rel: dict, videos_per_release: int, master: dict | None = None)
     label = clean_name(labels[0].get("name", "")) if labels else None
     country = rel.get("country") or None
     year = m.get("year") or rel.get("year") or None
+    tracklist = m.get("tracklist") or rel.get("tracklist") or []
+    release_title = m.get("title") or rel.get("title")
+    now = datetime.now(timezone.utc).isoformat()
     rows = []
     for v in videos:
         yid = youtube_id(v.get("uri"))
         if not yid:
             continue
-        title = track_title(v.get("title") or rel.get("title") or "Untitled", artist)
+        video_title = v.get("title") or release_title or "Untitled"
+        title, _ = title_from_tracklist(video_title, artist, tracklist, release_title)
         master_rights, publishing_rights, writers = rights_from_release(rel, title)
         rows.append({
             "kind": kind_for(genres),
             "artist": artist[:300],
             "title": title[:300],
+            "video_title": video_title[:300],
+            "title_checked_at": now,
             "release_title": (rel.get("title") or "")[:300] or None,
             "year": year if isinstance(year, int) and year > 0 else None,
             "country": country,

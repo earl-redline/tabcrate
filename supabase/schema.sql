@@ -1,6 +1,7 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
--- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking.
+-- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
+-- add_title_tracking.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -118,3 +119,9 @@ alter table public.records
   add column gsb_checked_at timestamptz;
 create index records_mb_pending_idx on public.records (id) where musicbrainz_recording_id is null and mb_checked_at is null;
 create index records_ab_pending_idx on public.records (id) where musicbrainz_recording_id is not null and ab_checked_at is null;
+
+-- add_title_tracking: original YouTube title, and when the title was checked against the release track list.
+alter table public.records
+  add column video_title text,
+  add column title_checked_at timestamptz;
+create index records_title_pending_idx on public.records (id) where title_checked_at is null;

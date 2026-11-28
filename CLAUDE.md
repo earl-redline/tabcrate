@@ -17,7 +17,7 @@ keep things simple, and keep this file up to date when decisions change.
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -50,7 +50,12 @@ keep things simple, and keep this file up to date when decisions change.
     20220623, CC0). Builds `loader/.cache/acousticbrainz.sqlite` once (median BPM, most common key per recording),
     kept between runs by the actions/cache step. Marks `ab_checked_at`; sets bpm/key with `*_source='acousticbrainz'`.
   - `getsongbpm.py`: optional BPM/key gap filler; skipped unless the `GETSONGBPM_KEY` secret exists. Untested live.
-  - `matching.py`: title normalising/similarity and key-name parsing.
+  - `retitle.py`: fixes titles on records loaded before track-list matching (reads each release once, 1 request;
+    re-queues MusicBrainz if the title changed and no match was found). Marks `title_checked_at`.
+  - `matching.py`: title normalising/similarity, key-name parsing, and `title_from_tracklist`: record titles are the
+    release's **track title** matched from the YouTube video title (raw video title kept in `video_title`);
+    unmatched titles are cleaned (years, [tags], *uploader notes*, "Official Audio", artist name); "Full Album"
+    videos are titled "<album> (full album)".
   - `common.py`: shared helpers (YouTube ids, name cleaning, kind/themes, rights holders from release credits,
     contact details from label pages, minimal Supabase REST client).
   - Discogs contact lookups: up to CONTACT_LOOKUPS (default 400) label/company pages per run, cached in
@@ -107,7 +112,7 @@ keep things simple, and keep this file up to date when decisions change.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 30, musicbrainz 12,
+- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 28, retitle 5, musicbrainz 12,
   acousticbrainz 5, getsongbpm 5 (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer). Making the repo public would make Actions minutes free.
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.

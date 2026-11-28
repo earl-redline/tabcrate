@@ -14,7 +14,7 @@ on:
         default: ""
       discogs_minutes:
         description: "Minutes to spend on Discogs"
-        default: "30"
+        default: "28"
       dry_run:
         description: "Fetch and count only, don't write to the database"
         type: boolean
@@ -47,6 +47,6 @@ jobs:
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
           GETSONGBPM_KEY: ${{ secrets.GETSONGBPM_KEY }}
           ONLY: ${{ inputs.only }}
-          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '30' }}
+          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '28' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python daily.py
