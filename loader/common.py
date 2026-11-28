@@ -203,10 +203,24 @@ class Supabase:
     def update_record(self, record_id: int, fields: dict) -> None:
         self._call("PATCH", f"/records?id=eq.{int(record_id)}", fields, {"Prefer": "return=minimal"})
 
-    def insert_records(self, rows: list[dict]) -> None:
+    def insert_records(self, rows: list[dict], conflict: str = "youtube_id") -> None:
+        """Add new records; rows already stored (same youtube_id, or archive_id for Internet Archive) are skipped."""
         if rows:
-            self._call("POST", "/records?on_conflict=youtube_id", rows,
+            self._call("POST", f"/records?on_conflict={conflict}", rows,
                        {"Prefer": "resolution=ignore-duplicates,return=minimal"})
+
+    def existing_archive_items(self, items: list[str]) -> set[str]:
+        found: set[str] = set()
+        for i in range(0, len(items), 50):
+            chunk = ",".join('"' + x.replace('"', "") + '"' for x in items[i:i + 50])
+            rows = self._call("GET", "/records?select=archive_item&archive_item=in.(" + urllib.parse.quote(chunk, safe='",') + ")")
+            found |= {r["archive_item"] for r in rows or []}
+        return found
+
+    def style_names(self) -> dict[str, str]:
+        """Discogs style names already in the crate, lower-case -> exact name (for matching archive.org subjects)."""
+        data = self._call("POST", "/rpc/filter_options", {}) or {}
+        return {s["name"].lower(): s["name"] for s in data.get("styles", []) if s.get("name")}
 
     def count_records(self) -> int | None:
         """Total records, or None (with the reason printed) if the database can't be read."""

@@ -1,0 +1,275 @@
+"""Internet Archive source: audio that plays on TabCrate with no video, and that producers may sample.
+
+Only items whose license is public domain (Public Domain Mark, CC0) or plain CC BY (credit the creator)
+are kept. CC BY-NC (no commercial use), BY-ND (no changes) and BY-SA (share-alike) are skipped: they don't
+fit sampling for beats that get sold. The item's own license is checked again before anything is saved.
+
+How it digs: picks a random page of search results in each collection below, reads each new item's file
+list (1 request per item) and adds up to TRACKS_PER_ITEM audio files as records (one record per file).
+archive.org publishes no fixed rate limit; we go about 1 request per second with an identifying User-Agent
+and back off when asked (HTTP 429 / Retry-After).
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+SOURCE = "Internet Archive"
+USER_AGENT = "TabCrateDig/1.0 (+https://tabcrate.vercel.app; tabcrate@gmail.com)"
+PAUSE = 1.0
+TRACKS_PER_ITEM = 4
+MAX_SECONDS = {"music": 15 * 60, "talk": 60 * 60}
+
+# Licenses we accept (both http and https spellings are checked).
+_BY = [f"creativecommons.org/licenses/by/{v}" for v in ("1.0", "2.0", "2.5", "3.0", "4.0")]
+_PD = ["creativecommons.org/publicdomain/zero/1.0", "creativecommons.org/publicdomain/mark/1.0"]
+OK_LICENSES = _BY + _PD
+
+# Collections to dig: (archive.org collection, kind, default dialogue style or None).
+COLLECTIONS = [
+    ("librivoxaudio", "talk", "Audiobook"),   # LibriVox: public-domain readings of books and poems
+    ("netlabels", "music", None),             # free-culture music labels
+    ("opensource_audio", None, None),         # community uploads; kind worked out from subjects
+]
+
+# archive.org subjects -> Discogs genre names (the site's genre filter uses Discogs' exact names).
+GENRE_WORDS = [
+    (r"hip[\s-]?hop|rap\b|boom ?bap|beats?\b|lo-?fi", "Hip Hop"),
+    (r"jazz", "Jazz"),
+    (r"funk|soul|r&b|rhythm (and|&) blues", "Funk / Soul"),
+    (r"electro|techno|house|ambient|idm|downtempo|trance|dub ?step|drum (and|&|n) bass|chiptune|synth", "Electronic"),
+    (r"rock|punk|metal|grunge|indie", "Rock"),
+    (r"blues", "Blues"),
+    (r"reggae|\bdub\b|ska\b|dancehall", "Reggae"),
+    (r"latin|salsa|cumbia|bossa|samba", "Latin"),
+    (r"classical|orchestra|baroque|piano sonata|symphon", "Classical"),
+    (r"folk|country|bluegrass|world music", "Folk, World, & Country"),
+    (r"\bpop\b", "Pop"),
+    (r"soundtrack|score\b", "Stage & Screen"),
+]
+# Subjects that mean a voice recording, -> the Dialogue style used on the site.
+TALK_WORDS = [
+    (r"poe(m|try)", "Poetry"), (r"speech|lecture|address\b", "Speech"), (r"interview", "Interview"),
+    (r"comedy|stand-?up", "Comedy"), (r"radio (play|drama)|old time radio|otr\b", "Radioplay"),
+    (r"audio ?book|librivox", "Audiobook"), (r"spoken word", "Spoken Word"), (r"sermon|lesson|education", "Education"),
+]
+THEME_WORDS = [
+    (r"field recording|soundscape|nature sounds", "Field Recording"), (r"politic|election|protest", "Political"),
+    (r"relig|gospel|sermon|church|spiritual", "Religious"), (r"christmas|holiday|halloween", "Holiday"),
+    (r"\bspace\b|nasa|astronaut|cosmos", "Space"), (r"protest", "Protest"),
+]
+
+
+def license_ok(url: str | None) -> bool:
+    if not url:
+        return False
+    bare = re.sub(r"^https?://(www\.)?", "", url.strip().lower()).rstrip("/")
+    return bare in OK_LICENSES
+
+
+def license_query() -> str:
+    urls = [f'"{scheme}://{u}/"' for u in OK_LICENSES for scheme in ("http", "https")]
+    return "licenseurl:(" + " OR ".join(urls) + ")"
+
+
+class IAClient:
+    def __init__(self):
+        self.requests = 0
+        self.last = 0.0
+
+    def get(self, url: str, params: dict | None = None) -> dict | None:
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
+        for attempt in range(4):
+            wait = PAUSE - (time.time() - self.last)
+            if wait > 0:
+                time.sleep(wait)
+            self.last = time.time()
+            self.requests += 1
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    return json.loads(r.read() or b"null")
+            except urllib.error.HTTPError as e:
+                if e.code == 429 or e.code >= 500:
+                    delay = int(e.headers.get("Retry-After") or 0) or 10 * (attempt + 1)
+                    print(f"  archive.org asked us to slow down ({e.code}); waiting {delay}s")
+                    time.sleep(min(delay, 120))
+                    continue
+                print(f"  archive.org refused {url[:100]} ({e.code})")
+                return None
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+                print(f"  network problem, retrying… {e}")
+                time.sleep(5 * (attempt + 1))
+        return None
+
+
+def as_list(v) -> list[str]:
+    if v is None:
+        return []
+    if isinstance(v, list):
+        return [str(x) for x in v]
+    return [s.strip() for s in re.split(r"[;,]", str(v)) if s.strip()]
+
+
+def seconds(length) -> float | None:
+    """File lengths come as "471.22" or "07:51" or "1:02:03"."""
+    if length is None:
+        return None
+    s = str(length).strip()
+    try:
+        if ":" in s:
+            total = 0.0
+            for part in s.split(":"):
+                total = total * 60 + float(part)
+            return total
+        return float(s)
+    except ValueError:
+        return None
+
+
+def year_from(date) -> int | None:
+    m = re.search(r"(1[89]\d\d|20\d\d)", str(date or ""))
+    return int(m.group(1)) if m else None
+
+
+def matches(table: list[tuple[str, str]], text: str) -> list[str]:
+    return list(dict.fromkeys(name for pattern, name in table if re.search(pattern, text, re.I)))
+
+
+def audio_files(files: list[dict]) -> list[dict]:
+    """One playable MP3 per track: prefer VBR MP3, then 128Kbps MP3, then any MP3."""
+    rank = {"VBR MP3": 0, "128Kbps MP3": 1, "MP3": 2}
+    best: dict[str, dict] = {}
+    for f in files:
+        fmt, name = f.get("format") or "", f.get("name") or ""
+        if fmt not in rank or not name.lower().endswith(".mp3"):
+            continue
+        stem = re.sub(r"(_(64|128)kb|_vbr)?\.mp3$", "", name, flags=re.I)
+        if stem not in best or rank[fmt] < rank[best[stem]["format"]]:
+            best[stem] = f
+    out = list(best.values())
+    out.sort(key=lambda f: (str(f.get("track") or "").zfill(4), f.get("name") or ""))
+    return out
+
+
+def track_title(f: dict) -> str:
+    t = (f.get("title") or "").strip()
+    if not t:
+        t = re.sub(r"\.mp3$", "", (f.get("name") or "").rsplit("/", 1)[-1], flags=re.I)
+        t = re.sub(r"[_]+", " ", t)
+    return re.sub(r"^\d{1,3}\s*[-.]?\s+", "", t).strip() or t
+
+
+def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | None, styles_known: dict[str, str]) -> list[dict]:
+    md = meta.get("metadata") or {}
+    lic = md.get("licenseurl")
+    if isinstance(lic, list):
+        lic = lic[0] if lic else None
+    if not license_ok(lic):
+        return []
+    subjects = as_list(md.get("subject"))
+    text = " ; ".join(subjects + [str(md.get("title") or "")])  # not collection names (e.g. "audio_bookspoetry")
+    talk_styles = matches(TALK_WORDS, text)
+    kind = kind_hint or ("talk" if talk_styles else "music")
+    if kind == "talk":
+        genres = ["Non-Music"]
+        styles = talk_styles or ([talk_default] if talk_default else ["Spoken Word"])
+    else:
+        genres = matches(GENRE_WORDS, text)
+        styles = list(dict.fromkeys(styles_known[s.lower()] for s in subjects if s.lower() in styles_known))
+    themes = sorted(set(matches(THEME_WORDS, text)))
+    artist = (as_list(md.get("creator")) or ["Unknown artist"])[0]
+    album = str(md.get("title") or item)
+    year = year_from(md.get("date") or md.get("year"))
+    now = datetime.now(timezone.utc).isoformat()
+    rows = []
+    for f in audio_files(meta.get("files") or []):
+        length = seconds(f.get("length"))
+        if length is not None and (length < 5 or length > MAX_SECONDS[kind]):
+            continue
+        name = f["name"]
+        rows.append({
+            "kind": kind,
+            "artist": (f.get("creator") or artist)[:300],
+            "title": track_title(f)[:300],
+            "release_title": album[:300],
+            "year": year,
+            "genres": genres[:3],
+            "styles": styles[:6],
+            "themes": themes,
+            "source": SOURCE,
+            "archive_id": f"{item}/{name}"[:500],
+            "archive_item": item,
+            "archive_file": name,
+            "license_url": lic,
+            "title_checked_at": now,
+        })
+        if len(rows) >= TRACKS_PER_ITEM:
+            break
+    return rows
+
+
+def search_page(client: IAClient, collection: str, rows: int = 50) -> list[str]:
+    q = f"collection:{collection} AND mediatype:audio AND {license_query()}"
+    base = {"q": q, "fl[]": "identifier", "rows": rows, "output": "json"}
+    first = client.get("https://archive.org/advancedsearch.php", {**base, "page": 1})
+    found = ((first or {}).get("response") or {}).get("numFound") or 0
+    if not found:
+        print(f"  {collection}: no matching items (or search error)")
+        return []
+    pages = max(1, min(found // rows, 9000 // rows))  # the search API refuses very deep pages
+    page = random.randint(1, pages)
+    data = first if page == 1 else client.get("https://archive.org/advancedsearch.php", {**base, "page": page})
+    ids = [d["identifier"] for d in ((data or {}).get("response") or {}).get("docs", []) if d.get("identifier")]
+    print(f"  {collection}: {found:,} usable items; trying page {page}")
+    random.shuffle(ids)
+    return ids
+
+
+def run(db, budget_minutes: float, dry_run: bool) -> int:
+    deadline = time.time() + budget_minutes * 60
+    client = IAClient()
+    styles_known = db.style_names()
+    added = items_used = skipped_license = 0
+    rounds = 0
+    while time.time() < deadline and rounds < 30:
+        rounds += 1
+        for collection, kind_hint, talk_default in COLLECTIONS:
+            if time.time() >= deadline:
+                break
+            ids = search_page(client, collection)
+            have = db.existing_archive_items(ids) if ids else set()
+            new = [i for i in ids if i not in have]
+            batch: list[dict] = []
+            for item in new:
+                if time.time() >= deadline:
+                    break
+                meta = client.get(f"https://archive.org/metadata/{urllib.parse.quote(item)}")
+                if not meta:
+                    continue
+                rows = item_rows(item, meta, kind_hint, talk_default, styles_known)
+                if not rows:
+                    skipped_license += 1
+                    continue
+                items_used += 1
+                batch += rows
+                if len(batch) >= 40:
+                    if not dry_run:
+                        db.insert_records(batch, conflict="archive_id")
+                    added += len(batch)
+                    batch = []
+            if batch:
+                if not dry_run:
+                    db.insert_records(batch, conflict="archive_id")
+                added += len(batch)
+    print(f"Internet Archive: done. {added} records from {items_used} items "
+          f"({skipped_license} skipped: license or no playable audio), {client.requests} requests.")
+    return added

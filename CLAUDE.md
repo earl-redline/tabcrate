@@ -17,7 +17,7 @@ keep things simple, and keep this file up to date when decisions change.
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -64,6 +64,13 @@ keep things simple, and keep this file up to date when decisions change.
     contact details from label pages, minimal Supabase REST client).
   - Discogs contact lookups: up to CONTACT_LOOKUPS (default 400) label/company pages per run, cached in
     `rights_contacts` so each company is fetched once.
+  - `internet_archive.py`: **Internet Archive source** (audio only, no video). Random pages of the collections in
+    `COLLECTIONS` (LibriVox = dialogue, netlabels = music, opensource_audio = either), searched by exact license URL,
+    then each item's file list (1 request/item, ~1 req/s, identifying User-Agent, backs off on 429). Keeps ONLY public
+    domain (PD Mark, CC0) or plain CC BY: no NC/ND/SA. License re-checked per item. Up to 4 MP3s per item, one record
+    per file (`archive_id` = item/file). Genres mapped from subjects to Discogs names (`GENRE_WORDS`); styles only if a
+    subject exactly matches a Discogs style already in the crate. Wildcard searches with "/" break archive.org's
+    search, so licenses are listed in full.
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -83,6 +90,9 @@ keep things simple, and keep this file up to date when decisions change.
     either again to bring it back). Owner's choice over a separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
     kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
+- Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
+  "Listen on YouTube", and their "Clearing this sample" panel shows the license (PD/CC0: free to sample; CC BY:
+  credit the artist), the license link and item page, plus "labels can be wrong, not legal advice".
 - "Up next" shows only the next 32 matches (QUEUE_SIZE), fetched 48 at a time and topped up as you dig.
   Order options: Shuffle, BPM, Newest, Oldest, Artist.
 - **Back** button: returns to the previous record, one step only (disabled until the next dig).
@@ -125,8 +135,8 @@ keep things simple, and keep this file up to date when decisions change.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 28, retitle 5, musicbrainz 14,
-  acousticbrainz 3, getsongbpm 5 (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 24, internet_archive 6,
+  retitle 5, musicbrainz 14, acousticbrainz 3, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer). Making the repo public would make Actions minutes free.
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
@@ -138,7 +148,8 @@ keep things simple, and keep this file up to date when decisions change.
 4. [ ] Accounts (pinned by owner, Nov 27): sign-up must require an email address (verified). Supabase sign-in,
    favorites synced across devices.
 5. [~] BPM/key data: MusicBrainz + AcousticBrainz running; GetSongBPM ready if a key arrives; user corrections next.
-6. [ ] More sources: Internet Archive, Bandcamp, etc.
+6. [~] More sources: Internet Archive added (Nov 27). Next: our own BPM/key measuring for its audio (allowed, unlike
+   YouTube), then Bandcamp etc.
 7. [ ] Design pass: background art and graffiti styling.
 
 ## Working rules for Claude

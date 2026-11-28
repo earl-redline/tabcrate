@@ -13,10 +13,13 @@ import Turntable, { deckVars } from "./Turntable";
 const SOURCE_NAMES: Record<string, string> = { acousticbrainz: "AcousticBrainz", getsongbpm: "GetSongBPM", user: "TabCrate users" };
 const sourceName = (s: string | null) => (s ? SOURCE_NAMES[s] ?? s : null);
 
+const archiveLink = (r: DigRecord) => (r.archiveItem ? `https://archive.org/details/${encodeURIComponent(r.archiveItem)}` : null);
+
 const youtubeLink = (r: DigRecord) =>
-  r.youtubeId
+  archiveLink(r) ??
+  (r.youtubeId
     ? `https://www.youtube.com/watch?v=${encodeURIComponent(r.youtubeId)}`
-    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.artist} ${r.title}`)}`;
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${r.artist} ${r.title}`)}`);
 
 interface Props {
   record: DigRecord | null;
@@ -109,7 +112,7 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
             {isFavorite ? "♥ Favorited" : "♡ Favorite"}
           </button>
           <a className="btn ghost" href={youtubeLink(r)} target="_blank" rel="noopener noreferrer">
-            Listen on YouTube ↗
+            {r.archiveItem ? "Open on Internet Archive ↗" : "Listen on YouTube ↗"}
           </a>
           <button className="btn ghost" onClick={copy}>{copyLabel}</button>
         </div>

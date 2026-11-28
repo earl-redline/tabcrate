@@ -19,16 +19,19 @@ import time
 import acousticbrainz
 import discogs_api
 import getsongbpm
+import internet_archive
 import musicbrainz
 import retitle
 from common import Supabase
 
 # name -> (run function, default minutes per daily run), run in this order.
 # discogs adds records; retitle fixes titles on older records; musicbrainz links them to MusicBrainz recordings; acousticbrainz and getsongbpm
-# fill in BPM and key. Planned: internet_archive (dialogue, audio-only), user corrections.
+# fill in BPM and key. internet_archive adds audio-only records (public domain / CC BY only).
+# Planned: our own BPM/key measuring for Internet Archive audio, user corrections.
 # Deezer is deliberately NOT used: its API terms forbid storing its data in our own database.
 SOURCES = {
-    "discogs": (discogs_api.run, 28),
+    "discogs": (discogs_api.run, 24),
+    "internet_archive": (internet_archive.run, 6),
     "retitle": (retitle.run, 5),
     "musicbrainz": (musicbrainz.run, 14),
     "acousticbrainz": (acousticbrainz.run, 3),
