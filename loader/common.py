@@ -195,6 +195,14 @@ class Supabase:
             self._call("POST", "/rights_contacts?on_conflict=discogs_id", rows,
                        {"Prefer": "resolution=merge-duplicates,return=minimal"})
 
+    def select(self, query: str) -> list[dict]:
+        """GET /records?<query> (or another table if the query starts with one), returning rows."""
+        path = query if query.startswith("/") else f"/records?{query}"
+        return self._call("GET", path) or []
+
+    def update_record(self, record_id: int, fields: dict) -> None:
+        self._call("PATCH", f"/records?id=eq.{int(record_id)}", fields, {"Prefer": "return=minimal"})
+
     def insert_records(self, rows: list[dict]) -> None:
         if rows:
             self._call("POST", "/records?on_conflict=youtube_id", rows,

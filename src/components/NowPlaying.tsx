@@ -9,6 +9,9 @@ import ClearancePanel from "./ClearancePanel";
 import Player from "./Player";
 import Turntable, { deckVars } from "./Turntable";
 
+const SOURCE_NAMES: Record<string, string> = { acousticbrainz: "AcousticBrainz", getsongbpm: "GetSongBPM", user: "TabCrate users" };
+const sourceName = (s: string | null) => (s ? SOURCE_NAMES[s] ?? s : null);
+
 const youtubeLink = (r: DigRecord) =>
   r.youtubeId
     ? `https://www.youtube.com/watch?v=${encodeURIComponent(r.youtubeId)}`
@@ -89,6 +92,11 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
               <b>{kn ?? "?"}</b>
               <span>{kn == null || !r.key ? "Key unknown" : `${r.key.mode === "maj" ? "Major" : "Minor"} · ${camelotLabel(r.key)}`}</span>
             </div>
+          </div>
+        )}
+        {r.kind === "music" && (r.bpmSource || r.keySource) && (
+          <div className="stat-source">
+            {[...new Set([sourceName(r.bpmSource), sourceName(r.keySource)].filter(Boolean))].join(" & ")} measurement · automatic, can be off
           </div>
         )}
         <div className="btns">

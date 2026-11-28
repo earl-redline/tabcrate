@@ -1,6 +1,6 @@
 # The daily dig: adds new records to TabCrate from every connected source.
 # Runs automatically once a day, or by hand: GitHub -> Actions -> "Daily dig" -> Run workflow.
-# Secrets needed: SUPABASE_URL, SUPABASE_SECRET_KEY, DISCOGS_TOKEN.
+# Secrets needed: SUPABASE_URL, SUPABASE_SECRET_KEY, DISCOGS_TOKEN. Optional: GETSONGBPM_KEY.
 
 name: Daily dig
 
@@ -14,7 +14,7 @@ on:
         default: ""
       discogs_minutes:
         description: "Minutes to spend on Discogs"
-        default: "40"
+        default: "30"
       dry_run:
         description: "Fetch and count only, don't write to the database"
         type: boolean
@@ -27,19 +27,26 @@ concurrency:
 jobs:
   dig:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # The AcousticBrainz lookup file is built once (big download) and kept between runs.
+      - name: Restore the AcousticBrainz lookup file
+        uses: actions/cache@v4
+        with:
+          path: loader/.cache/acousticbrainz.sqlite
+          key: acousticbrainz-index-20220623-v1
       - name: Dig for new records
         working-directory: loader
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          GETSONGBPM_KEY: ${{ secrets.GETSONGBPM_KEY }}
           ONLY: ${{ inputs.only }}
-          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '40' }}
+          DISCOGS_MINUTES: ${{ inputs.discogs_minutes || '30' }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
         run: python daily.py

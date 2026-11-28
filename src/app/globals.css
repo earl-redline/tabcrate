@@ -85,6 +85,7 @@ a { color: var(--mint); }
 .stat b { display: block; font-size: 24px; line-height: 1.1; }
 .stat span { font-size: 12px; color: var(--quiet); }
 .stat.unknown b { color: var(--quiet); }
+.stat-source { font-size: 12px; color: var(--quiet); margin: -10px 0 14px; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn { border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 700; cursor: pointer; min-height: 44px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); }
 .btn.dig { background: var(--paint); color: var(--deep); font-size: 17px; font-family: var(--font-marker); font-weight: 400; letter-spacing: 1px; }

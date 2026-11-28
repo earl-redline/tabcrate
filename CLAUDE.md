@@ -17,7 +17,7 @@ keep things simple, and keep this file up to date when decisions change.
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -44,6 +44,13 @@ keep things simple, and keep this file up to date when decisions change.
     searches of **masters** (one per album, original year), skips masters already stored, reads the master
     (videos, genres, styles, year) then its main release (label, country, credits). 2 requests per album.
     One record per YouTube video. Style lists (exact Discogs names, e.g. "Bossanova") live at the top of the file.
+  - `musicbrainz.py`: links records to MusicBrainz recordings (Discogs release URL lookup -> match track title;
+    fallback artist+title search). ~1 req/s, identifying User-Agent. Marks `mb_checked_at`.
+  - `acousticbrainz.py`: BPM + key from AcousticBrainz's compact feature dumps (rhythm ~1 GB, tonal ~0.8 GB,
+    20220623, CC0). Builds `loader/.cache/acousticbrainz.sqlite` once (median BPM, most common key per recording),
+    kept between runs by the actions/cache step. Marks `ab_checked_at`; sets bpm/key with `*_source='acousticbrainz'`.
+  - `getsongbpm.py`: optional BPM/key gap filler; skipped unless the `GETSONGBPM_KEY` secret exists. Untested live.
+  - `matching.py`: title normalising/similarity and key-name parsing.
   - `common.py`: shared helpers (YouTube ids, name cleaning, kind/themes, rights holders from release credits,
     contact details from label pages, minimal Supabase REST client).
   - Discogs contact lookups: up to CONTACT_LOOKUPS (default 400) label/company pages per run, cached in
@@ -89,14 +96,20 @@ keep things simple, and keep this file up to date when decisions change.
   and run `loader/discogs_import.py` locally with DUMP_URL pointing at the file.
 - YouTube: play through the official embed; site must link YouTube's Terms (done on /credits). Default API quota is 10,000 units/day.
 - Data pipeline (all free): Discogs (records, genres, styles, YouTube links) -> MusicBrainz (links Discogs releases to
-  recordings) -> AcousticBrainz dump (BPM + key, CC0, frozen since 2022; key accuracy varies by style) -> Deezer public
-  API (BPM-only gap filler; check terms) -> Internet Archive (dialogue, later). Always record bpm_source/key_source.
+  recordings) -> AcousticBrainz dump (BPM + key, CC0, frozen since 2022; key accuracy varies by style; better coverage
+  for well-known recordings) -> GetSongBPM (if key) -> Internet Archive (dialogue, later). Always record
+  bpm_source/key_source; the site shows the source and says measurements are automatic.
+- **Deezer: do NOT use.** Its API terms forbid building a separate database from its content (metadata included) and
+  commercial use without a written agreement. Same for analysing its 30s previews.
+- Remaining BPM/key gaps: user corrections (planned), analysing audio we're allowed to use (e.g. public-domain
+  Internet Archive files), or a paid API later. Never analyse YouTube audio.
 - GetSongBPM: API sign-up form was broken for us (button did nothing); optional extra if they reply. Backlinks stay.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budget ~40 min/day fits; adding sources
-  means sharing that budget (or making the repo public, which makes Actions minutes free).
+- GitHub Actions free minutes on a private repo: 2,000/month. Daily dig budgets: discogs 30, musicbrainz 12,
+  acousticbrainz 5, getsongbpm 5 (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+  (one-off, longer). Making the repo public would make Actions minutes free.
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
 
@@ -105,7 +118,7 @@ keep things simple, and keep this file up to date when decisions change.
 2. [x] Database: schema applied; daily dig (Discogs API) running; site reads from Supabase.
 3. [x] Real playback: records play in the on-page YouTube player (youtube-nocookie embed).
 4. [ ] Accounts: Supabase sign-in, favorites synced across devices.
-5. [ ] BPM/key data: GetSongBPM lookups, then user submissions.
+5. [~] BPM/key data: MusicBrainz + AcousticBrainz running; GetSongBPM ready if a key arrives; user corrections next.
 6. [ ] More sources: Internet Archive, Bandcamp, etc.
 7. [ ] Design pass: background art and graffiti styling.
 

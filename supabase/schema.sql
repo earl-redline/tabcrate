@@ -1,6 +1,6 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
--- tighten_public_role_privileges, add_rights_holders, filter_options_function.
+-- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -110,3 +110,11 @@ grant select, insert, update, delete on public.rights_contacts to service_role;
 -- Returns {genres:[{name,n}], styles:[{name,genre,n}], talk:{style:n}, themes:{theme:n},
 --          eras:[decade], regions:[{name,n}], sources:[...], total:n}
 -- Executable by anon/authenticated/service_role; search_path = ''.
+
+-- add_enrichment_tracking: when each record was last checked by the BPM/key steps.
+alter table public.records
+  add column mb_checked_at timestamptz,
+  add column ab_checked_at timestamptz,
+  add column gsb_checked_at timestamptz;
+create index records_mb_pending_idx on public.records (id) where musicbrainz_recording_id is null and mb_checked_at is null;
+create index records_ab_pending_idx on public.records (id) where musicbrainz_recording_id is not null and ab_checked_at is null;
