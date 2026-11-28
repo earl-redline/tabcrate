@@ -45,6 +45,11 @@ def links(data: dict | None) -> tuple[list[dict], list[dict]]:
 def run(db, budget_minutes: float, dry_run: bool) -> int:
     deadline = time.time() + budget_minutes * 60
     client = MBClient()
+    if dry_run:  # self-check on a famously sampled recording: should list many "sampled by" links
+        found = client.get("recording", {"query": 'recording:"Amen, Brother" AND artist:"The Winstons"', "limit": 3})
+        for rec in (found or {}).get("recordings", [])[:3]:
+            s, b = links(client.get(f"recording/{rec['id']}", {"inc": "recording-rels+artist-credits"}))
+            print(f"  self-check {rec.get('title')} ({rec['id']}): samples {len(s)}, sampled by {len(b)}")
     checked = with_samples = with_sampled = 0
     while time.time() < deadline:
         rows = db.select("select=id,musicbrainz_recording_id&musicbrainz_recording_id=not.is.null"
