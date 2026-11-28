@@ -27,9 +27,11 @@ class MBClient:
     def __init__(self):
         self._last = 0.0
         self.requests = 0
+        self.last_failed_softly = False
 
     def get(self, path: str, params: dict) -> dict | None:
         url = f"{API}/{path}?{urllib.parse.urlencode({**params, 'fmt': 'json'})}"
+        self.last_failed_softly = False  # True when we gave up because of network trouble (worth retrying later)
         for attempt in range(4):
             wait = PACE_SECONDS - (time.time() - self._last)
             if wait > 0:
@@ -51,6 +53,7 @@ class MBClient:
             except urllib.error.URLError as e:
                 print(f"  network error, retrying… {e}")
                 time.sleep(5)
+        self.last_failed_softly = True
         return None
 
 

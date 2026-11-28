@@ -3,7 +3,7 @@
 // means it can only read the catalogue.
 
 import { filterParams, orderParam } from "./query";
-import type { DigRecord, FilterOptions, FilterState, RightsHolder, SectionId, SortId } from "./types";
+import type { DigRecord, FilterOptions, FilterState, RightsHolder, SectionId, SortId, SampleLink } from "./types";
 
 const URL_BASE = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -13,7 +13,7 @@ export const dbConfigured = () => Boolean(URL_BASE && KEY);
 const COLUMNS = [
   "id", "kind", "artist", "title", "year", "region", "label", "genres", "styles", "themes", "source",
   "youtube_id", "discogs_release_id", "bpm", "bpm_source", "key_root", "key_mode", "key_source", "master_rights",
-  "publishing_rights", "writers", "archive_item", "archive_file", "license_url", "is_cover",
+  "publishing_rights", "writers", "archive_item", "archive_file", "license_url", "is_cover", "samples", "sampled_by",
 ].join(",");
 
 interface Row {
@@ -42,6 +42,8 @@ interface Row {
   archive_file: string | null;
   license_url: string | null;
   is_cover: boolean | null;
+  samples: SampleLink[] | null;
+  sampled_by: SampleLink[] | null;
 }
 
 interface Contact {
@@ -102,6 +104,8 @@ function toRecord(r: Row, contacts: Map<number, Contact>): DigRecord {
         : null,
     licenseUrl: r.license_url,
     isCover: !!r.is_cover,
+    samples: Array.isArray(r.samples) ? r.samples : [],
+    sampledBy: Array.isArray(r.sampled_by) ? r.sampled_by : [],
     discogsReleaseId: r.discogs_release_id,
     masterRights: (r.master_rights ?? []).map(holder),
     publishingRights: (r.publishing_rights ?? []).map(holder),

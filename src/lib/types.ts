@@ -54,6 +54,9 @@ export interface DigRecord {
   audioUrl: string | null;
   /** Reuse license of the audio (Internet Archive records: public domain or CC BY). */
   licenseUrl: string | null;
+  /** From MusicBrainz: recordings this record samples, and recordings that sample it (empty when unknown). */
+  samples: SampleLink[];
+  sampledBy: SampleLink[];
   /** A cover of someone else's song (the song still needs clearing). */
   isCover: boolean;
   /** Discogs release id, for linking to its credits page. */
@@ -79,6 +82,12 @@ export type ChipGroup =
 
 /** Groups where a chip can also be excluded ("hide anything with this"). */
 export type ExcludeGroup = "genre" | "style" | "talk" | "theme" | "era" | "region" | "source";
+
+export interface SampleLink {
+  mbid: string;
+  title: string;
+  artist: string;
+}
 
 export interface FilterState {
   chips: Record<ChipGroup, string[]>;

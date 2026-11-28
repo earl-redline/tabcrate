@@ -23,6 +23,7 @@ import internet_archive
 import measure
 import musicbrainz
 import retitle
+import samples
 from common import Supabase
 
 # name -> (run function, default minutes per daily run), run in this order.
@@ -37,6 +38,7 @@ SOURCES = {
     "musicbrainz": (musicbrainz.run, 150),
     "acousticbrainz": (acousticbrainz.run, 5),
     "measure": (measure.run, 40),  # our own BPM/key for Internet Archive audio (never YouTube)
+    "samples": (samples.run, 20),  # "Samples / Sampled by" from MusicBrainz for matched records
     "getsongbpm": (getsongbpm.run, 5),
 }
 

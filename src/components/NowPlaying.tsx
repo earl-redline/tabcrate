@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { camelotLabel, keyName } from "@/lib/music";
 import { reportLink } from "@/lib/report";
-import type { DigRecord } from "@/lib/types";
+import type { DigRecord, SampleLink } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
 import Player from "./Player";
 import Turntable, { deckVars } from "./Turntable";
@@ -33,6 +33,24 @@ interface Props {
   onDig: () => void;
   onBack: () => void;
   onToggleFavorite: () => void;
+}
+
+function SampleList({ label, items }: { label: string; items: SampleLink[] }) {
+  return (
+    <div>
+      <h4>{label}</h4>
+      <ul>
+        {items.map((s) => (
+          <li key={s.mbid}>
+            <a href={`https://musicbrainz.org/recording/${s.mbid}`} target="_blank" rel="noopener noreferrer">
+              {s.title || "Untitled"}
+              {s.artist && <span className="by"> – {s.artist}</span>} ↗
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, onBack, onToggleFavorite }: Props) {
@@ -136,6 +154,13 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
           >
             ↺ Samples &amp; who sampled it: look it up on WhoSampled ↗
           </a>
+        )}
+        {(r.samples.length > 0 || r.sampledBy.length > 0) && (
+          <div className="sample-links">
+            {r.samples.length > 0 && <SampleList label="Samples" items={r.samples} />}
+            {r.sampledBy.length > 0 && <SampleList label="Sampled by" items={r.sampledBy} />}
+            <p className="note">From MusicBrainz, a community database, so these lists may be incomplete.</p>
+          </div>
         )}
         <ClearancePanel record={r} />
       </div>

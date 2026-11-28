@@ -33,6 +33,12 @@ export default function Credits() {
         Recordings, readings and descriptions are by their creators, credited on each record.
       </p>
 
+      <h2>Sample links</h2>
+      <p>
+        &quot;Samples&quot; and &quot;Sampled by&quot; lists come from <a href="https://musicbrainz.org">MusicBrainz</a>
+        (CC0). For more, each record links to a search on <a href="https://www.whosampled.com">WhoSampled</a>.
+      </p>
+
       <h2>Playback</h2>
       <p>
         Most records play through YouTube. By using TabCrate you agree to the{" "}

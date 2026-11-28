@@ -17,7 +17,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -79,6 +79,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     and key (note strengths vs Krumhansl-Kessler profiles). Unconfident results stay unknown. Saves
     `bpm_source`/`key_source = 'tabcrate'`, marks `measured_at`. The workflow installs numpy for this step (the
     only non-standard-library dependency in the loader). Synthetic tests: tempo within 0.5 BPM, keys correct.
+  - `samples.py`: "Samples / Sampled by" for MusicBrainz-matched records: one recording lookup each
+    (`inc=recording-rels+artist-credits`, ~1 req/s), keeps "samples material" recording links (forward = this samples
+    that; backward = sampled by). Stores `samples` / `sampled_by` jsonb lists ([{mbid,title,artist}], max 25 each, null
+    when none), marks `samples_checked_at`. Network failures are retried another night.
   - `regions.py`: Discogs country -> TabCrate region table.
   - `discogs_import.py`: alternative bulk loader for a locally downloaded Discogs dump file (manual use only).
 - `.github/workflows/daily-dig.yml`: runs daily at 11:17 UTC and on demand. Secrets: `SUPABASE_URL`,
@@ -101,8 +105,9 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 - No search box: one was added and then removed on Nov 27. Digging is by filters only.
 - **Samples (WhoSampled-style)**: each music record links to a WhoSampled search ("look it up on WhoSampled").
   WhoSampled has no public API and is owned by Spotify (since Nov 2025): link only, never copy its data.
-  Planned: "Samples / Sampled by" lists from MusicBrainz's CC0 recording-to-recording "samples material"
-  relationships (both directions; no timestamps, coverage limited to MusicBrainz-matched records).
+  Under it, "Samples" / "Sampled by" lists (from `samples.py`, MusicBrainz CC0 data) link to each recording's
+  MusicBrainz page, with a note that the lists may be incomplete. Shown only when there's something to list.
+  No timestamps (MusicBrainz doesn't record them).
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
   "Listen on YouTube", and their "Clearing this sample" panel shows the license (PD/CC0: free to sample; CC BY:
@@ -154,7 +159,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
 - GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 30, internet_archive 10,
-  retitle 10, musicbrainz 150, acousticbrainz 5, measure 40, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+  retitle 10, musicbrainz 150, acousticbrainz 5, measure 40, samples 20, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
