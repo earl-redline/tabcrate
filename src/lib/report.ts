@@ -1,4 +1,4 @@
-// "Report a problem" email links. The address lives in src/config/site.ts (SITE.reportEmail).
+// Email links: "Report a problem" and sample-clearance emails. The address lives in src/config/site.ts (SITE.reportEmail).
 
 import { SITE } from "@/config/site";
 import type { DigRecord } from "./types";
@@ -19,4 +19,23 @@ export function reportLink(record?: DigRecord | null): string {
       ]
     : ["What's wrong?", ""];
   return `mailto:${SITE.reportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.filter((l) => l !== null).join("\r\n"))}`;
+}
+
+/** Details about a record, for the bottom of an email (the sender writes their own message above). */
+function recordDetails(record: DigRecord): string[] {
+  return [
+    "---",
+    `Record: ${record.title} – ${record.artist}`,
+    `Year: ${record.year || "unknown"} · Label: ${record.label}`,
+    record.discogsReleaseId ? `Discogs: https://www.discogs.com/release/${record.discogsReleaseId}` : "",
+    record.youtubeId ? `YouTube: https://www.youtube.com/watch?v=${record.youtubeId}` : "",
+  ].filter(Boolean);
+}
+
+/** A ready-to-send clearance email: addressed, with a subject and the record's details. The producer writes the message. */
+export function clearanceLink(record: DigRecord, to: string[]): string {
+  const subject = `Sample clearance: ${record.title} – ${record.artist}${record.year ? ` (${record.year})` : ""}`;
+  const body = ["", "", "", ...recordDetails(record)].join("\r\n");
+  // Addresses are plain (letters, digits, . _ + - @), so they go in as-is; some email apps mishandle encoded "@".
+  return `mailto:${to.filter((e) => /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(e)).join(",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

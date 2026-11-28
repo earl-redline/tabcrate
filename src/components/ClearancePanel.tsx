@@ -2,6 +2,7 @@
 // Names and contact details come from Discogs credits; anything not found shows "Not available".
 
 import type { ReactNode } from "react";
+import { clearanceLink } from "@/lib/report";
 import type { DigRecord, RightsHolder } from "@/lib/types";
 
 const NA = <span className="na">Not available</span>;
@@ -14,7 +15,7 @@ function siteLabel(url: string): string {
   }
 }
 
-function Holder({ h }: { h: RightsHolder }) {
+function Holder({ h, record }: { h: RightsHolder; record: DigRecord }) {
   const hasContact = h.emails.length > 0 || h.websites.length > 0;
   return (
     <li className="holder">
@@ -24,7 +25,9 @@ function Holder({ h }: { h: RightsHolder }) {
         {hasContact ? (
           <>
             {h.emails.map((e) => (
-              <a key={e} href={`mailto:${e}`}>{e}</a>
+              <a key={e} className="email-btn" href={clearanceLink(record, [e])} title={`Email ${e}`}>
+                ✉ Email {e}
+              </a>
             ))}
             {h.websites.map((w) => (
               <a key={w} href={w} target="_blank" rel="noopener noreferrer">{siteLabel(w)} ↗</a>
@@ -38,18 +41,24 @@ function Holder({ h }: { h: RightsHolder }) {
   );
 }
 
-function Side({ title, holders, extra }: { title: string; holders: RightsHolder[]; extra?: ReactNode }) {
+function Side({ title, holders, record, extra }: { title: string; holders: RightsHolder[]; record: DigRecord; extra?: ReactNode }) {
+  const allEmails = [...new Set(holders.flatMap((h) => h.emails))];
   return (
     <div className="right">
       <h4>{title}</h4>
       {holders.length ? (
         <ul className="holders">
           {holders.map((h) => (
-            <Holder key={`${h.name}-${h.role}`} h={h} />
+            <Holder key={`${h.name}-${h.role}`} h={h} record={record} />
           ))}
         </ul>
       ) : (
         NA
+      )}
+      {allEmails.length > 1 && (
+        <a className="email-btn email-all" href={clearanceLink(record, allEmails)}>
+          ✉ Email all {allEmails.length}
+        </a>
       )}
       {extra}
     </div>
@@ -70,11 +79,12 @@ export default function ClearancePanel({ record }: { record: DigRecord }) {
       <summary>Clearing this sample</summary>
       <p className="tag">
         Releasing music with a sample usually needs permission from both sides below. These are the companies and
-        people credited on the release; rights often change hands, so confirm with them directly. Not legal advice.
+        people credited on the release; rights often change hands, so confirm with them directly. Email buttons open
+        a message addressed to them with this record&apos;s details; you write the request. Not legal advice.
       </p>
       <div className="rights">
-        <Side title={talk ? "Recording" : "Recording (master)"} holders={record.masterRights} />
-        <Side title={talk ? "Words and performance" : "Song (publishing)"} holders={record.publishingRights} extra={writers} />
+        <Side title={talk ? "Recording" : "Recording (master)"} holders={record.masterRights} record={record} />
+        <Side title={talk ? "Words and performance" : "Song (publishing)"} holders={record.publishingRights} record={record} extra={writers} />
       </div>
       {discogsUrl && (
         <p className="tag" style={{ marginBottom: 14 }}>

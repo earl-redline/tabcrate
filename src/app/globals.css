@@ -116,6 +116,9 @@ a { color: var(--mint); }
 .holder .role { color: var(--quiet); }
 .holder .how { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; }
 .na { color: var(--quiet); font-style: italic; }
+.email-btn { display: inline-block; padding: 3px 9px; border: 1px solid var(--mint); border-radius: 999px; text-decoration: none; font-size: 12px; overflow-wrap: anywhere; }
+.email-btn:hover { background: var(--mint); color: var(--deep); }
+.email-all { margin-top: 10px; font-weight: 600; }
 
 /* Queue + favorites */
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 28px 0 10px; }
