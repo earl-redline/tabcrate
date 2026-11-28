@@ -57,3 +57,42 @@ def key_from_name(key: str | None, scale: str | None) -> tuple[int, str] | None:
     if s.startswith("min"):
         return NOTES_SHARP.index(k), "min"
     return None
+
+
+_JUNK = [
+    re.compile(r"\*[^*]*\*"),                                   # *uploader tags*
+    re.compile(r"\[[^\]]*\]"),                                  # [1987], [HQ]
+    re.compile(r"\((?:[^)]*(?:full album|official|audio|video|hq|hd|lyrics|1080p|720p|remaster)[^)]*)\)", re.I),
+    re.compile(r"\b(?:full album|official (?:audio|video)|hq audio|hd)\b", re.I),
+    re.compile(r"\(\s*(?:19|20)\d\d\s*\)"),                      # (1976)
+    re.compile(r"(?:^|\s)(?:19|20)\d\d(?=\s*[,/|-]|$)"),             # 1988, ...
+]
+
+
+def clean_video_title(video_title: str, artist: str, release_title: str | None = None) -> str:
+    """Best-effort tidy-up of a YouTube title when no track on the release matches it."""
+    t = video_title or ""
+    for rx in _JUNK:
+        t = rx.sub(" ", t)
+    # Drop the artist name wherever it leads or trails ("Artist - Track", "Track - Artist", "Artist / Track").
+    parts = [p.strip(" -–—/|,:") for p in re.split(r"\s+[-–—/|]\s+|\s*[|/]\s*", t) if p.strip(" -–—/|,:")]
+    a = norm(artist.split(",")[0])
+    kept = [p for p in parts if norm(p) != a and not (a and norm(p).startswith(a) and len(norm(p)) - len(a) < 3)]
+    t = " - ".join(kept) if kept else t
+    t = re.sub(r"\s{2,}", " ", t).strip(" -–—/|,:")
+    return t or release_title or video_title
+
+
+def title_from_tracklist(video_title: str, artist: str, tracklist: list[dict], release_title: str | None = None) -> tuple[str, bool]:
+    """(title, matched): the release track this video plays, or a cleaned-up video title.
+    Full-album videos are labelled as the album."""
+    if re.search(r"full\s*album|full\s*lp", video_title or "", re.I) and release_title:
+        return f"{release_title} (full album)", True
+    tracks = [(t.get("title") or "", t.get("title") or "") for t in tracklist or []
+              if (t.get("type_") or "track") == "track" and t.get("title")]
+    hit = best_match(video_title, tracks, threshold=0.8)
+    if hit:
+        return hit, True
+    cleaned = clean_video_title(video_title, artist, release_title)
+    hit = best_match(cleaned, tracks, threshold=0.8)
+    return (hit, True) if hit else (cleaned, False)
