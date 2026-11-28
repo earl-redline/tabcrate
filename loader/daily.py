@@ -34,7 +34,11 @@ def main() -> None:
     db = Supabase(url, key)
     only = [s.strip() for s in os.environ.get("ONLY", "").split(",") if s.strip()]
     before = db.count_records()
+    if before is None:
+        sys.exit("Stopping: the database can't be read with these secrets (see the reason above).")
     print(f"Records in database before: {before}{' (dry run)' if dry else ''}")
+    print("Secrets found: " + ", ".join(f"{n}={'yes' if os.environ.get(n) else 'MISSING'}" for n in
+                                         ("SUPABASE_URL", "SUPABASE_SECRET_KEY", "DISCOGS_TOKEN")))
 
     total = 0
     for name, (run, minutes) in SOURCES.items():

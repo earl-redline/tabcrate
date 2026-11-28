@@ -117,7 +117,7 @@ def release_rows(rel: dict, videos_per_release: int) -> list[dict]:
 def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
     token = os.environ.get("DISCOGS_TOKEN", "")
     if not token:
-        print("Discogs: skipped (no DISCOGS_TOKEN secret).")
+        print("Discogs: skipped. No DISCOGS_TOKEN secret found: add it under Settings -> Secrets and variables -> Actions, named exactly DISCOGS_TOKEN.")
         return 0
     min_year = int(os.environ.get("DISCOGS_MIN_YEAR", 1950))
     max_year = int(os.environ.get("DISCOGS_MAX_YEAR", 1999))
