@@ -87,8 +87,10 @@ keep things simple, and keep this file up to date when decisions change.
 - "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
   and in the footer; address = `SITE.reportEmail` (tabcrate@gmail.com), helper in `src/lib/report.ts`.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
-- Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
-  pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =
+- Clearance: folded "Clearing this sample" panel that lists **who to contact**, with **✉ Email** buttons that open
+  an email already addressed to that company (plus "Email all" per side), subject "Sample clearance: <title> – <artist>
+  (<year>)" and the record's details at the bottom; the producer writes the message (owner's decision: no form, no
+  pre-written request letter). Helper: `clearanceLink` in `src/lib/report.ts`. Recording side = label + ℗ owner/licensees; song side =
   publishers + songwriters, all from Discogs release credits. Contact = emails/websites/parent company from the
   company's Discogs page, keeping only the company's own site (a name word in the web address), its social pages,
   or an official registry (`is_contact_site` in loader/common.py); reference/history pages are dropped. Songwriters
