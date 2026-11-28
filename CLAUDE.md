@@ -86,7 +86,8 @@ keep things simple, and keep this file up to date when decisions change.
   - Dialogue: Discogs "Non-Music" styles (Spoken Word, Comedy, Dialogue, Speech, Interview, Radioplay, Poetry, Monolog, Education, Audiobook).
   - Shared: era, region, "pulled from" source.
   - **Exclude (Splice-style)**: each genre/style/dialogue type/theme/era/region/source bubble has a "−" on its
-    right. Click the bubble to include it; click the "−" to leave it out (bubble turns red, struck through; click
+    right. Click the bubble to include it (turns **blue**); click the "−" to leave it out (bubble turns **red**, struck
+    through; colours are `--include` / `--exclude` in globals.css; click
     either again to bring it back). Owner's choice over a separate Include/Exclude switch. Exclusions always win over includes. Unknown year/region records are
     kept. Stored in `FilterState.exclude`; the query uses `not.ov` / `not.in`.
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
