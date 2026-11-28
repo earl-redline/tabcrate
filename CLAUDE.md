@@ -84,6 +84,8 @@ keep things simple, and keep this file up to date when decisions change.
   player or extracting audio, so never do that. Owner originally liked no player at all: future audio-only sources
   (Internet Archive files, Bandcamp's audio player)
   should play without any video.
+- "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
+  and in the footer; address = `SITE.reportEmail` (tabcrate@gmail.com), helper in `src/lib/report.ts`.
 - Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
 - Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
   pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =

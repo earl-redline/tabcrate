@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { camelotLabel, keyName } from "@/lib/music";
+import { reportLink } from "@/lib/report";
 import type { DigRecord } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
 import Player from "./Player";
@@ -113,6 +114,9 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
           <button className="btn ghost" onClick={copy}>{copyLabel}</button>
         </div>
         <Player record={r} />
+        <a className="report" href={reportLink(r)} title="Email us about this record">
+          ⚑ Report a problem with this record
+        </a>
         <ClearancePanel record={r} />
       </div>
     </section>
