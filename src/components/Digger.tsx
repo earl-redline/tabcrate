@@ -29,7 +29,7 @@ export default function Digger({ options, startupError }: Props) {
   const [queue, setQueue] = useState<DigRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [nextOffset, setNextOffset] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!startupError);
   const [error, setError] = useState<string | null>(startupError);
 
   const [current, setCurrent] = useState<DigRecord | null>(null);

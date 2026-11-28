@@ -91,16 +91,17 @@ def release_rows(rel: dict, videos_per_release: int, master: dict | None = None)
     label = clean_name(labels[0].get("name", "")) if labels else None
     country = rel.get("country") or None
     year = m.get("year") or rel.get("year") or None
-    master_rights, publishing_rights, writers = rights_from_release(rel)
     rows = []
     for v in videos:
         yid = youtube_id(v.get("uri"))
         if not yid:
             continue
+        title = track_title(v.get("title") or rel.get("title") or "Untitled", artist)
+        master_rights, publishing_rights, writers = rights_from_release(rel, title)
         rows.append({
             "kind": kind_for(genres),
             "artist": artist[:300],
-            "title": track_title(v.get("title") or rel.get("title") or "Untitled", artist)[:300],
+            "title": title[:300],
             "release_title": (rel.get("title") or "")[:300] or None,
             "year": year if isinstance(year, int) and year > 0 else None,
             "country": country,

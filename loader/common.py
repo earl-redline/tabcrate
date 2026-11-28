@@ -49,10 +49,33 @@ PUBLISHING_ROLES = re.compile(r"published by|publishing|administered by|copyrigh
 WRITER_ROLES = re.compile(r"written|composed|songwriter|lyrics by|music by", re.I)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 URL = re.compile(r"https?://[^\s<>\"']+")
+# A link counts as a contact only if it's the company's own site (a word from its name is in the web
+# address), one of its social pages, or an official company registry. Reference/history pages are dropped.
+CONTACT_HOSTS = re.compile(r"(^|\.)(facebook|instagram|x|twitter|soundcloud|youtube|bandcamp|linkedin)\.com$|"
+                           r"company-information\.service\.gov\.uk$|companieshouse\.gov\.uk$", re.I)
+GENERIC_WORDS = {"records", "record", "recordings", "music", "musical", "ltd", "limited", "inc", "the", "and", "company",
+                 "corp", "discos", "disques", "dischi", "schallplatten", "gmbh", "label", "sound", "sounds", "group",
+                 "productions", "publishing", "entertainment", "industria", "comercio", "editions", "edition"}
 
 
-def rights_from_release(rel: dict) -> tuple[list[dict], list[dict], list[str]]:
-    """Who holds the rights, from a Discogs release: (recording side, publishing side, songwriters)."""
+def is_contact_site(url: str, company: str) -> bool:
+    host = urllib.parse.urlparse(url).hostname or ""
+    if not host or "*" in url:
+        return False
+    if CONTACT_HOSTS.search(host):
+        return True
+    words = [w for w in re.split(r"[^a-z0-9]+", company.lower()) if len(w) >= 3 and w not in GENERIC_WORDS]
+    bare = host.lower().removeprefix("www.")
+    return any(w in bare for w in words)
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+
+
+def rights_from_release(rel: dict, track_title: str | None = None) -> tuple[list[dict], list[dict], list[str]]:
+    """Who holds the rights, from a Discogs release: (recording side, publishing side, songwriters).
+    Songwriters come from the matching track's credits when Discogs has them, else the release's own credits."""
     master: list[dict] = []
     publishing: list[dict] = []
     seen: set[tuple[str, str]] = set()
@@ -73,8 +96,15 @@ def rights_from_release(rel: dict) -> tuple[list[dict], list[dict], list[str]]:
         elif PUBLISHING_ROLES.search(role):
             add(publishing, co.get("name", ""), role, co.get("id"))
     people = list(rel.get("extraartists") or [])
-    for track in rel.get("tracklist") or []:
-        people += track.get("extraartists") or []
+    want = _norm(track_title or "")
+    if want:
+        for track in rel.get("tracklist") or []:
+            t = _norm(track.get("title") or "")
+            if t and (t in want or want in t):
+                track_people = [p for p in track.get("extraartists") or [] if WRITER_ROLES.search(p.get("role") or "")]
+                if track_people:
+                    people = track_people
+                break
     writers = list(dict.fromkeys(clean_name(p.get("anv") or p.get("name") or "")
                                  for p in people if WRITER_ROLES.search(p.get("role") or "")))
     return master[:8], publishing[:8], [w for w in writers if w][:12]
@@ -85,6 +115,8 @@ def contact_from_label(label: dict) -> dict:
     text = label.get("contact_info") or ""
     sites = [u for u in (label.get("urls") or []) if isinstance(u, str) and u.startswith("http")]
     sites += [u.rstrip(".,);") for u in URL.findall(text)]
+    name = clean_name(label.get("name") or "")
+    sites = [u for u in sites if is_contact_site(u, name)]
     parent = label.get("parent_label") or {}
     return {
         "discogs_id": label["id"],

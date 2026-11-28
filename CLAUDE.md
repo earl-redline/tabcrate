@@ -70,7 +70,9 @@ keep things simple, and keep this file up to date when decisions change.
 - Clearance: folded "Clearing this sample" panel that only lists **who to contact** (owner's decision: no
   pre-written emails or forms; producers write their own). Recording side = label + ℗ owner/licensees; song side =
   publishers + songwriters, all from Discogs release credits. Contact = emails/websites/parent company from the
-  company's Discogs page; anything not found shows "Not available". Never guess an address. Never imply a sample
+  company's Discogs page, keeping only the company's own site (a name word in the web address), its social pages,
+  or an official registry (`is_contact_site` in loader/common.py); reference/history pages are dropped. Songwriters
+  come from the matching track's credits when available. Anything not found shows "Not available". Never guess an address. Never imply a sample
   is cleared; say it's not legal advice.
 - Unknown BPM/key shows "?" and is never invented.
 
