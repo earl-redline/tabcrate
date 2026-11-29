@@ -28,6 +28,8 @@ export default function Credits() {
       <p>
         Audio-only records come from the <a href="https://archive.org">Internet Archive</a>. We only include items
         their uploaders marked public domain, CC0 or CC BY, and each record links to its item page and license.
+        TabCrate measures the BPM and key of these files itself (automatically, so it can be off). We never analyse
+        YouTube audio.
         Recordings, readings and descriptions are by their creators, credited on each record.
       </p>
 

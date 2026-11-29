@@ -20,6 +20,7 @@ import acousticbrainz
 import discogs_api
 import getsongbpm
 import internet_archive
+import measure
 import musicbrainz
 import retitle
 from common import Supabase
@@ -35,6 +36,7 @@ SOURCES = {
     "retitle": (retitle.run, 10),
     "musicbrainz": (musicbrainz.run, 150),
     "acousticbrainz": (acousticbrainz.run, 5),
+    "measure": (measure.run, 40),  # our own BPM/key for Internet Archive audio (never YouTube)
     "getsongbpm": (getsongbpm.run, 5),
 }
 
