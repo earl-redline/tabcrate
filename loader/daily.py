@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+import traceback
 
 import acousticbrainz
 import discogs_api
@@ -58,17 +59,27 @@ def main() -> None:
                                          ("SUPABASE_URL", "SUPABASE_SECRET_KEY", "DISCOGS_TOKEN")))
 
     total = 0
+    failed: list[str] = []
     for name, (run, minutes) in SOURCES.items():
         if only and name not in only:
             continue
         minutes = float(os.environ.get(f"{name.upper()}_MINUTES", minutes))
         print(f"\n== {name} ({minutes:g} min) ==")
         started = time.time()
-        added = run(db, minutes, dry)
+        try:
+            added = run(db, minutes, dry) or 0
+        except Exception:  # one step breaking must never stop the rest of the dig
+            traceback.print_exc()
+            print(f"!! {name} stopped with an error after {(time.time() - started) / 60:.1f} min; moving on.")
+            failed.append(name)
+            continue
         total += added
         print(f"{name}: {added} records in {(time.time() - started) / 60:.1f} min")
 
     print(f"\nAdded this run: {total}. Records in database now: {db.count_records()}")
+    if failed:
+        # Shown as a failed run on GitHub so it gets noticed, even though the other steps finished.
+        sys.exit(f"These steps hit an error (the others finished normally): {', '.join(failed)}")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from common import Supabase
+from common import Supabase, NETWORK_ERRORS
 from matching import best_match, norm, title_score
 
 API = "https://musicbrainz.org/ws/2"
@@ -50,7 +50,7 @@ class MBClient:
                     continue
                 print(f"  MusicBrainz error {e.code}")
                 return None
-            except urllib.error.URLError as e:
+            except NETWORK_ERRORS as e:
                 print(f"  network error, retrying… {e}")
                 time.sleep(5)
         self.last_failed_softly = True

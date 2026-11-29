@@ -20,6 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from common import NETWORK_ERRORS
 
 SOURCE = "Internet Archive"
 USER_AGENT = "TabCrateDig/1.0 (+https://tabcrate.vercel.app; tabcrate@gmail.com)"
@@ -124,7 +125,7 @@ class IAClient:
                     continue
                 print(f"  archive.org refused {url[:100]} ({e.code})")
                 return None
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+            except (*NETWORK_ERRORS, json.JSONDecodeError) as e:
                 print(f"  network problem, retrying… {e}")
                 time.sleep(5 * (attempt + 1))
         return None

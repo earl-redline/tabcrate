@@ -26,6 +26,7 @@ from common import (SOURCE_YOUTUBE, Supabase, clean_name, contact_from_label, ki
                     themes_for, youtube_id)
 from matching import title_from_tracklist
 from regions import region_for
+from common import NETWORK_ERRORS
 
 API = "https://api.discogs.com"
 USER_AGENT = "TabCrate/0.2 +https://tabcrate.vercel.app"
@@ -72,7 +73,7 @@ class DiscogsClient:
                 if e.code in (401, 403):
                     sys.exit(f"Discogs refused the token ({e.code}). Check the DISCOGS_TOKEN secret.")
                 print(f"  Discogs error {e.code}, retrying…")
-            except urllib.error.URLError as e:
+            except NETWORK_ERRORS as e:
                 print(f"  network error, retrying… {e}")
             time.sleep(5 * (attempt + 1))
         return None
