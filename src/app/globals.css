@@ -116,6 +116,13 @@ a { color: var(--mint); }
 .report { display: inline-block; margin-top: 10px; font-size: 12px; color: var(--quiet); text-decoration: none; }
 .report:hover { color: var(--ink); text-decoration: underline; }
 .report + .report { margin-left: 14px; }
+.sample-links { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; }
+.sample-links h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--quiet); }
+.sample-links ul { margin: 0; padding: 0; list-style: none; }
+.sample-links li a { display: block; padding: 3px 0; font-size: 13px; color: var(--ink); text-decoration: none; }
+.sample-links li a:hover { text-decoration: underline; }
+.sample-links .by { color: var(--quiet); }
+.sample-links .note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; }
 .clear-box { margin-top: 12px; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 .clear-box summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; }
 .clear-box summary::before { content: "+ "; color: var(--paint); }

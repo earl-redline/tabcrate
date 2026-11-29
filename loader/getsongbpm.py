@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from common import Supabase
+from common import Supabase, NETWORK_ERRORS
 from matching import key_from_name, title_score
 
 API = "https://api.getsong.co/search/"
@@ -66,7 +66,7 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                         if r.get("key_root") is None and k:
                             fields.update(key_root=k[0], key_mode=k[1], key_source="getsongbpm")
                         break
-            except (urllib.error.URLError, ValueError) as e:
+            except (*NETWORK_ERRORS, ValueError) as e:
                 print(f"  GetSongBPM error: {e}")
             checked += 1
             found += 1 if len(fields) > 1 else 0

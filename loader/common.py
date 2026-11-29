@@ -9,6 +9,11 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import http.client
+
+# Every way a web request can fail because of the network or the other server (dropped connections included).
+# HTTPError (a server's error reply) is handled separately where it matters, before this.
+NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
 SOURCE_YOUTUBE = "YouTube (via Discogs)"
 
@@ -159,7 +164,7 @@ class Supabase:
                 if e.code < 500:
                     sys.exit(f"Database refused the request ({e.code}): {detail}")
                 print(f"  database error {e.code}, retrying… {detail}")
-            except urllib.error.URLError as e:
+            except NETWORK_ERRORS as e:
                 print(f"  network error, retrying… {e}")
             time.sleep(5 * (attempt + 1))
         sys.exit("Gave up after 5 failed attempts to reach the database.")
@@ -236,6 +241,6 @@ class Supabase:
             if e.code == 404:
                 print("  -> Check the SUPABASE_URL secret: it should be https://<project>.supabase.co with nothing after it.")
             return None
-        except urllib.error.URLError as e:
+        except NETWORK_ERRORS as e:
             print(f"  Couldn't reach the database: {e} -> check the SUPABASE_URL secret.")
             return None

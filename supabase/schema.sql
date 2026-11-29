@@ -1,7 +1,7 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
 -- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
--- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at.
+-- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -140,3 +140,9 @@ alter table public.records add column if not exists is_cover boolean not null de
 
 -- Migration add_measured_at: when TabCrate measured BPM/key from the audio itself (Internet Archive only).
 alter table public.records add column if not exists measured_at timestamptz;
+
+-- Migration add_sample_links: "Samples / Sampled by" from MusicBrainz "samples material" relationships (CC0).
+alter table public.records
+  add column if not exists samples jsonb,
+  add column if not exists sampled_by jsonb,
+  add column if not exists samples_checked_at timestamptz;
