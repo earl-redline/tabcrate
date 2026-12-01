@@ -46,8 +46,11 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     One record per YouTube video. Style lists (exact Discogs names, e.g. "Bossanova") live at the top of the file.
   - `musicbrainz.py`: links records to MusicBrainz recordings: Discogs release URL lookup -> Discogs master URL
     lookup (release group; linked far more often) -> artist+title search (score >= 80 plus our own title/artist
-    check). Records with cleaned titles go first. ~1 req/s, identifying User-Agent. Marks `mb_checked_at`.
-    First live run: 12 of 85 matched (14%) before these improvements.
+    check). **Newest records first** (`order=id.desc`), backlog after. ~1 req/s, identifying User-Agent, 20 s timeout.
+    Server trouble (dropped connections, 429/5xx) is retried with backoff; a record whose lookup failed that way is
+    NOT marked checked (postponed to the next run), and after 5 troubled records in a row it pauses a minute.
+    Marks `mb_checked_at`. Healthy speed: ~7 records/min (~1,200 per 165-min run; Dec 1: 1,109 checked, 60% matched).
+    Nov 30 MusicBrainz outage: only 118 checked (502s, resets, 60 s hangs); that's what the retry rules fix.
   - `acousticbrainz.py`: BPM + key from AcousticBrainz's compact feature dumps (rhythm ~1 GB, tonal ~0.8 GB,
     20220623, CC0). Builds `loader/.cache/acousticbrainz.sqlite` once (median BPM, most common key per recording),
     kept between runs by the actions/cache step (built Nov 27: 7,564,214 recordings, 11 min; cache key
@@ -158,8 +161,8 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
-- GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 30, internet_archive 10,
-  retitle 10, musicbrainz 150, acousticbrainz 5, measure 40, samples 20, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
+- GitHub Actions: the repo is public, so Actions minutes are free. Daily dig budgets: discogs 15 (~400 new records,
+  so MusicBrainz keeps up), internet_archive 10, retitle 10, musicbrainz 165, acousticbrainz 5, measure 40, samples 20, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
