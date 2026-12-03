@@ -108,8 +108,9 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 - No search box: one was added and then removed on Nov 27. Digging is by filters only.
 - **Samples (WhoSampled-style)**: each music record links to a WhoSampled search ("look it up on WhoSampled").
   WhoSampled has no public API and is owned by Spotify (since Nov 2025): link only, never copy its data.
-  Under it, "Samples" / "Sampled by" lists (from `samples.py`, MusicBrainz CC0 data) link to each recording's
-  MusicBrainz page, with a note that the lists may be incomplete. Shown only when there's something to list.
+  Under it, "Samples" / "Sampled by" lists (from `samples.py`, MusicBrainz CC0 data): each song links to a
+  WhoSampled search for it (link only), with a small "MB" link to its MusicBrainz page, and a note that the lists
+  may be incomplete. Shown only when there's something to list.
   No timestamps (MusicBrainz doesn't record them).
 - Every record shows where it was pulled from (long term: many sources beyond YouTube).
 - Internet Archive records play in a plain audio player (no video), have "Open on Internet Archive" instead of
