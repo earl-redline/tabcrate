@@ -14,7 +14,7 @@ import Header from "./Header";
 import NowPlaying from "./NowPlaying";
 import QueueList from "./QueueList";
 
-const FAVORITES_KEY = "tabcrate-favorites";
+const FAVORITES_KEY = "tabcrate-favorites"; // old browser-only favorites, moved to the account on first visit
 
 interface Props {
   options: FilterOptions;
@@ -43,15 +43,37 @@ export default function Digger({ options, startupError }: Props) {
 
   const requestId = useRef(0);
 
-  // Browser-only setup: a random shuffle seed and saved favorites.
+  // Browser-only setup: a random shuffle seed, and favorites from the account
+  // (moving any favorites saved in this browser before accounts existed).
   useEffect(() => {
     setSeed(Math.random());
-    try {
-      const saved = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
-      if (Array.isArray(saved)) setFavorites(saved.map(String));
-    } catch {
-      /* storage unavailable: favorites just won't persist */
-    }
+    (async () => {
+      let ids: string[] = [];
+      try {
+        const res = await fetch("/api/favorites");
+        const data = await res.json();
+        if (data.ok) ids = data.ids;
+      } catch {
+        /* offline: start with none */
+      }
+      try {
+        const old = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
+        const missing = Array.isArray(old) ? old.map(String).filter((id: string) => !ids.includes(id)) : [];
+        if (missing.length) {
+          const res = await fetch("/api/favorites", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ids: missing }),
+          });
+          if (!res.ok) throw new Error("couldn't move old favorites"); // keep them in the browser for next time
+          ids = [...missing, ...ids];
+        }
+        localStorage.removeItem(FAVORITES_KEY);
+      } catch {
+        /* storage unavailable */
+      }
+      setFavorites(ids);
+    })();
   }, []);
 
   const fetchPage = useCallback(
@@ -169,17 +191,20 @@ export default function Digger({ options, startupError }: Props) {
     resetQueue();
   };
 
-  const toggleFavorite = () => {
+  const toggleFavorite = async () => {
     if (!current) return;
-    setFavorites((prev) => {
-      const next = prev.includes(current.id) ? prev.filter((id) => id !== current.id) : [...prev, current.id];
-      try {
-        localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    const id = current.id;
+    const adding = !favorites.includes(id);
+    setFavorites((prev) => (adding ? [id, ...prev.filter((x) => x !== id)] : prev.filter((x) => x !== id)));
+    try {
+      const res = adding
+        ? await fetch("/api/favorites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) })
+        : await fetch(`/api/favorites?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(String(res.status));
+    } catch {
+      // Put it back the way it was if saving failed.
+      setFavorites((prev) => (adding ? prev.filter((x) => x !== id) : [id, ...prev]));
+    }
   };
 
   // Load favorite records when the Favorites list is open.
