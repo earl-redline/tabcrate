@@ -119,7 +119,9 @@ a { color: var(--mint); }
 .sample-links { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 18px; }
 .sample-links h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--quiet); }
 .sample-links ul { margin: 0; padding: 0; list-style: none; }
+.sample-links li { display: flex; align-items: baseline; gap: 8px; }
 .sample-links li a { display: block; padding: 3px 0; font-size: 13px; color: var(--ink); text-decoration: none; }
+.sample-links li a.mb { flex: none; font-size: 10px; letter-spacing: 0.06em; color: var(--quiet); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .sample-links li a:hover { text-decoration: underline; }
 .sample-links .by { color: var(--quiet); }
 .sample-links .note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; }

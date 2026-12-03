@@ -42,9 +42,23 @@ function SampleList({ label, items }: { label: string; items: SampleLink[] }) {
       <ul>
         {items.map((s) => (
           <li key={s.mbid}>
-            <a href={`https://musicbrainz.org/recording/${s.mbid}`} target="_blank" rel="noopener noreferrer">
+            <a
+              href={`https://www.whosampled.com/search/?q=${encodeURIComponent(`${s.artist} ${s.title}`.trim())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Look it up on WhoSampled"
+            >
               {s.title || "Untitled"}
               {s.artist && <span className="by"> – {s.artist}</span>} ↗
+            </a>
+            <a
+              className="mb"
+              href={`https://musicbrainz.org/recording/${s.mbid}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open on MusicBrainz"
+            >
+              MB
             </a>
           </li>
         ))}
@@ -159,7 +173,10 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
           <div className="sample-links">
             {r.samples.length > 0 && <SampleList label="Samples" items={r.samples} />}
             {r.sampledBy.length > 0 && <SampleList label="Sampled by" items={r.sampledBy} />}
-            <p className="note">From MusicBrainz, a community database, so these lists may be incomplete.</p>
+            <p className="note">
+              Lists from MusicBrainz, a community database, so they may be incomplete. Click a song to look it up on
+              WhoSampled.
+            </p>
           </div>
         )}
         <ClearancePanel record={r} />
