@@ -17,7 +17,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in, add_bpm_key_suggestions. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -29,6 +29,24 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   a group widen (OR). Shuffle = random `dig_order` column from a random seed, wrapping around.
 - `src/lib/db.ts`: server-only database access (records page, records by id, filter options, contact lookup).
 - `src/app/api/dig/route.ts` (next page of matches) and `src/app/api/records/route.ts` (favorites by id).
+- **Accounts** (Supabase Auth over its REST API, no client library):
+  - `src/middleware.ts`: **every page needs sign-in** except /login, /signup, /forgot, /auth/*, /credits, /privacy
+    (`isPublicPath` in `src/lib/session.ts`). Refreshes the session when the access token expires; API calls get 401.
+  - Session = two httpOnly cookies, `tc_at` (access, ~1 h) and `tc_rt` (refresh, 30 days).
+  - `src/lib/auth.ts`: Auth calls (`authCall`), cookies, `currentUser()`, and `userRest()` (database calls as the
+    user, so row rules apply). The middleware only checks the token's expiry; real identity is checked by Supabase
+    on every user database call.
+  - `src/app/api/auth/[action]/route.ts`: signup / login / logout / resend / forgot / session / password.
+  - Email links land on /auth/confirmed and /auth/reset (`LinkLanding.tsx` reads the tokens after "#").
+  - `/api/favorites` (favorites saved to the account; browser favorites from before accounts are moved over once)
+    and `/api/account` (email + updates-and-offers choice).
+  - Pages: `src/app/{login,signup,forgot,account,privacy}`, forms in `src/components/auth/`.
+  - `public.profiles`: one row per account, made by a trigger on sign-up. `marketing_opt_in` (+ `marketing_opt_in_at`)
+    = the unticked-by-default "Email me TabCrate updates and offers" box; users can change it on /account.
+    `is_admin` is set only in the database by the owner.
+  - Sign-up emails need custom SMTP in Supabase (Brevo, sender tabcrate@gmail.com): Supabase's built-in sender only
+    emails project team members. Supabase URL config: Site URL https://tabcrate.vercel.app, redirect URLs for it and
+    `https://*-tabcrate.vercel.app/**` (test builds).
 - `src/lib/music.ts`: key names, Camelot wheel, key colours, compatible keys.
 - `src/lib/types.ts`: data shapes (`DigRecord`, `FilterState`...).
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
@@ -131,7 +149,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   should play without any video.
 - "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
   and in the footer; address = `SITE.reportEmail` (tabcrate@gmail.com), helper in `src/lib/report.ts`.
-- Favorites button sits top right. Favorites are in the browser (localStorage) until sign-in exists.
+- **An account is required to use the site** (owner's decision, Dec 3). Email must be confirmed before logging in.
+  Sign-up has an unticked "Email me TabCrate updates and offers" box; consent is stored for future update emails
+  (not sent yet; every such email must include an unsubscribe link). /privacy explains what's kept.
+- Favorites button sits top right, next to Account. Favorites are saved to the account.
 - Clearance: folded "Clearing this sample" panel that lists **who to contact**, with **✉ Email** buttons that open
   an email already addressed to that company (plus "Email all" per side), subject "Sample clearance: <title> – <artist>
   (<year>)" and the record's details at the bottom; the producer writes the message (no form, no
@@ -142,6 +163,11 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   come from the matching track's credits when available. Anything not found shows "Not available". Never guess an address. Never imply a sample
   is cleared; say it's not legal advice.
 - Unknown BPM/key shows "?" and is never invented.
+- **Suggest a BPM/key correction** (`SuggestFix.tsx`, under the BPM/key boxes, music only): signed-in users send a BPM
+  and/or key (+ optional note) to `public.bpm_key_suggestions` (status pending; one pending per user per record).
+  Nothing changes until the owner approves on **/admin** (`AdminReview.tsx`, only for `profiles.is_admin`, linked from
+  /account). Approving runs a database trigger that copies the values onto the record with source `user`, shown as
+  "suggested by TabCrate users, checked by us". `public.is_admin()` backs the row rules. API: `/api/suggestions`.
 
 ## Data sources and rules
 - Discogs: we use the official API with the project's token (60 req/min authenticated) on a daily schedule.
