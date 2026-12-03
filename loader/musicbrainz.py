@@ -21,6 +21,8 @@ from matching import best_match, norm, title_score
 API = "https://musicbrainz.org/ws/2"
 USER_AGENT = "TabCrate/0.3 ( https://tabcrate.vercel.app )"
 PACE_SECONDS = 1.1
+TIMEOUT_SECONDS = 20     # a healthy reply takes ~1 s; don't sit for a minute on a stuck connection
+TROUBLE_PAUSE = 60       # when MusicBrainz keeps failing, wait a minute instead of burning the budget
 
 
 class MBClient:
@@ -28,6 +30,7 @@ class MBClient:
         self._last = 0.0
         self.requests = 0
         self.last_failed_softly = False
+        self.soft_failures = 0  # total requests given up on because of server/network trouble
 
     def get(self, path: str, params: dict) -> dict | None:
         url = f"{API}/{path}?{urllib.parse.urlencode({**params, 'fmt': 'json'})}"
@@ -40,20 +43,22 @@ class MBClient:
             self.requests += 1
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as r:
                     return json.loads(r.read())
             except urllib.error.HTTPError as e:
                 if e.code == 404:
                     return None
-                if e.code in (429, 503):
+                if e.code == 429 or e.code >= 500:  # rate limit or server trouble (502/503/504): retry, then give up softly
+                    print(f"  MusicBrainz error {e.code}, retrying…")
                     time.sleep(5 * (attempt + 1))
                     continue
                 print(f"  MusicBrainz error {e.code}")
                 return None
-            except NETWORK_ERRORS as e:
+            except (*NETWORK_ERRORS, json.JSONDecodeError) as e:
                 print(f"  network error, retrying… {e}")
-                time.sleep(5)
+                time.sleep(5 * (attempt + 1))
         self.last_failed_softly = True
+        self.soft_failures += 1
         return None
 
 
@@ -111,19 +116,23 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         return 0
     client = MBClient()
     deadline = time.time() + budget_minutes * 60
-    matched = checked = 0
+    matched = checked = postponed = 0
+    troubled_in_a_row = 0
     release_cache: dict[int, list[tuple[str, str]]] = {}
+    skip: set[int] = set()  # records postponed this run because MusicBrainz was failing
     while time.time() < deadline - 10:
-        # Records with cleaned-up titles first: they match far better.
+        # Newest records first, so new additions get BPM/key within a day; the backlog is worked down after them.
         rows = db.select("select=id,artist,title,discogs_release_id,discogs_master_id&kind=eq.music"
                          "&musicbrainz_recording_id=is.null&mb_checked_at=is.null"
                          "&source=neq.Internet%20Archive"  # almost never on MusicBrainz; to be measured ourselves later
-                         "&order=title_checked_at.asc.nullslast,id.asc&limit=50")
+                         "&order=id.desc&limit=" + str(50 + len(skip)))
+        rows = [r for r in rows if r["id"] not in skip]
         if not rows:
             break
         for r in rows:
             if time.time() > deadline - 5:
                 break
+            failures_before = client.soft_failures
             mbid = None
             rid = r.get("discogs_release_id")
             if rid:
@@ -141,6 +150,17 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                 mbid = best_match(r["title"], release_cache[key])
             if not mbid:
                 mbid = search_recording(client, r["artist"], r["title"])
+            if client.soft_failures > failures_before and not mbid:
+                # A lookup failed because of MusicBrainz trouble: don't mark it "no match"; try again later.
+                skip.add(r["id"])
+                postponed += 1
+                troubled_in_a_row += 1
+                if troubled_in_a_row >= 5:
+                    print(f"  MusicBrainz is having trouble; pausing {TROUBLE_PAUSE} s")
+                    time.sleep(TROUBLE_PAUSE)
+                    troubled_in_a_row = 0
+                continue
+            troubled_in_a_row = 0
             checked += 1
             if mbid:
                 matched += 1
@@ -152,5 +172,6 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         print(f"  MusicBrainz: {matched}/{checked} matched ({client.requests} requests)")
         if dry_run:
             break
-    print(f"MusicBrainz: done. Matched {matched} of {checked} records.")
+    print(f"MusicBrainz: done. Matched {matched} of {checked} records"
+          f"{f'; {postponed} postponed because MusicBrainz was failing' if postponed else ''}.")
     return 0  # adds no new records; it fills in links
