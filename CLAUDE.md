@@ -69,7 +69,8 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
     `rights_contacts` so each company is fetched once.
   - `internet_archive.py`: **Internet Archive source** (audio only, no video). Random pages of the collections in
     `COLLECTIONS` (LibriVox = dialogue, netlabels = music, opensource_audio = either), searched by exact license URL,
-    then each item's file list (1 request/item, ~1 req/s, identifying User-Agent, backs off on 429). Keeps ONLY public
+    then each item's file list (1 request/item, ~1 req/s, identifying User-Agent, backs off on 429). Balance (Dec 3):
+    LibriVox 1 chapter per book, max 25 books/run; other collections up to 4 tracks/item; max 600 records/run. Keeps ONLY public
     domain (PD Mark, CC0) or plain CC BY: no NC/ND/SA. License re-checked per item. Up to 4 MP3s per item, one record
     per file (`archive_id` = item/file). Genres mapped from subjects to Discogs names (`GENRE_WORDS`); styles only if a
     subject exactly matches a Discogs style already in the crate. Wildcard searches with "/" break archive.org's
