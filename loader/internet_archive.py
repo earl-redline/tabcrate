@@ -26,6 +26,7 @@ SOURCE = "Internet Archive"
 USER_AGENT = "TabCrateDig/1.0 (+https://tabcrate.vercel.app; tabcrate@gmail.com)"
 PAUSE = 1.0
 TRACKS_PER_ITEM = 4
+MAX_RECORDS_PER_RUN = 600   # keeps the crate balanced and the free database growing slowly
 MAX_SECONDS = {"music": 15 * 60, "talk": 60 * 60}
 
 # Licenses we accept (both http and https spellings are checked).
@@ -34,10 +35,13 @@ _PD = ["creativecommons.org/publicdomain/zero/1.0", "creativecommons.org/publicd
 OK_LICENSES = _BY + _PD
 
 # Collections to dig: (archive.org collection, kind, default dialogue style or None).
+# Collections to dig: (collection, kind, default dialogue style, tracks per item, max items per run or None).
+# LibriVox gets 1 chapter per book and 25 books a night: before Dec 3 it added ~4 chapters x ~200 books a night
+# and crowded out music and other dialogue.
 COLLECTIONS = [
-    ("librivoxaudio", "talk", "Audiobook"),   # LibriVox: public-domain readings of books and poems
-    ("netlabels", "music", None),             # free-culture music labels
-    ("opensource_audio", None, None),         # community uploads; kind worked out from subjects
+    ("librivoxaudio", "talk", "Audiobook", 1, 25),   # LibriVox: public-domain readings of books and poems
+    ("netlabels", "music", None, TRACKS_PER_ITEM, None),        # free-culture music labels
+    ("opensource_audio", None, None, TRACKS_PER_ITEM, None),    # community uploads; kind worked out from subjects
 ]
 
 # archive.org subjects -> Discogs genre names (the site's genre filter uses Discogs' exact names).
@@ -188,7 +192,8 @@ def track_title(f: dict) -> str:
     return re.sub(r"^\d{1,3}\s*[-.]?\s+", "", t).strip() or t
 
 
-def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | None, styles_known: dict[str, str]) -> list[dict]:
+def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | None, styles_known: dict[str, str],
+              max_tracks: int = TRACKS_PER_ITEM) -> list[dict]:
     md = meta.get("metadata") or {}
     lic = md.get("licenseurl")
     if isinstance(lic, list):
@@ -239,7 +244,7 @@ def item_rows(item: str, meta: dict, kind_hint: str | None, talk_default: str | 
             "is_cover": is_cover(title, album, subjects),
             "title_checked_at": now,
         })
-        if len(rows) >= TRACKS_PER_ITEM:
+        if len(rows) >= max_tracks:
             break
     return rows
 
@@ -267,27 +272,33 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
     styles_known = db.style_names()
     added = items_used = skipped_license = 0
     rounds = 0
-    while time.time() < deadline and rounds < 30:
+    used_per_collection: dict[str, int] = {}
+    while time.time() < deadline and rounds < 30 and added < MAX_RECORDS_PER_RUN:
         rounds += 1
-        for collection, kind_hint, talk_default in COLLECTIONS:
-            if time.time() >= deadline:
+        for collection, kind_hint, talk_default, max_tracks, max_items in COLLECTIONS:
+            if time.time() >= deadline or added >= MAX_RECORDS_PER_RUN:
                 break
+            if max_items is not None and used_per_collection.get(collection, 0) >= max_items:
+                continue
             ids = search_page(client, collection)
             have = db.existing_archive_items(ids) if ids else set()
             new = [i for i in ids if i not in have]
             batch: list[dict] = []
             for item in new:
-                if time.time() >= deadline:
+                if time.time() >= deadline or added + len(batch) >= MAX_RECORDS_PER_RUN:
+                    break
+                if max_items is not None and used_per_collection.get(collection, 0) >= max_items:
                     break
                 meta = client.get(f"https://archive.org/metadata/{urllib.parse.quote(item)}")
                 if not meta:
                     continue
-                rows = item_rows(item, meta, kind_hint, talk_default, styles_known)
+                rows = item_rows(item, meta, kind_hint, talk_default, styles_known, max_tracks)
                 if not rows:
                     skipped_license += 1
                     continue
                 items_used += 1
-                batch += rows
+                used_per_collection[collection] = used_per_collection.get(collection, 0) + 1
+                batch += rows[:MAX_RECORDS_PER_RUN - added - len(batch)]
                 if len(batch) >= 40:
                     if not dry_run:
                         db.insert_records(batch, conflict="archive_id")
@@ -297,6 +308,6 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                 if not dry_run:
                     db.insert_records(batch, conflict="archive_id")
                 added += len(batch)
-    print(f"Internet Archive: done. {added} records from {items_used} items "
+    print(f"Internet Archive: done. {added} records from {items_used} items {used_per_collection} "
           f"({skipped_license} skipped: license or no playable audio), {client.requests} requests.")
     return added
