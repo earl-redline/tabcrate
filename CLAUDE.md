@@ -17,7 +17,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
   Migrations so far: create_catalogue_and_favorites, grant_table_privileges, tighten_public_role_privileges,
-  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
+  add_rights_holders, filter_options_function, add_enrichment_tracking, add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in, add_bpm_key_suggestions. New tables need explicit GRANTs (this project doesn't auto-grant) plus RLS policies.
 - No other dependencies. Avoid adding libraries unless they do real work.
 
 ## Where things live
@@ -163,6 +163,11 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
   come from the matching track's credits when available. Anything not found shows "Not available". Never guess an address. Never imply a sample
   is cleared; say it's not legal advice.
 - Unknown BPM/key shows "?" and is never invented.
+- **Suggest a BPM/key correction** (`SuggestFix.tsx`, under the BPM/key boxes, music only): signed-in users send a BPM
+  and/or key (+ optional note) to `public.bpm_key_suggestions` (status pending; one pending per user per record).
+  Nothing changes until the owner approves on **/admin** (`AdminReview.tsx`, only for `profiles.is_admin`, linked from
+  /account). Approving runs a database trigger that copies the values onto the record with source `user`, shown as
+  "suggested by TabCrate users, checked by us". `public.is_admin()` backs the row rules. API: `/api/suggestions`.
 
 ## Data sources and rules
 - Discogs: we use the official API with the project's token (60 req/min authenticated) on a daily schedule.

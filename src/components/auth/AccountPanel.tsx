@@ -7,6 +7,7 @@ import { postJSON } from "@/lib/client";
 export default function AccountPanel() {
   const [email, setEmail] = useState<string | null>(null);
   const [optIn, setOptIn] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -16,6 +17,7 @@ export default function AccountPanel() {
         if (d.ok) {
           setEmail(d.email);
           setOptIn(d.marketingOptIn);
+          setIsAdmin(d.isAdmin);
         }
       })
       .catch(() => setStatus("Couldn't load your account."));
@@ -47,6 +49,7 @@ export default function AccountPanel() {
         <span>Email me TabCrate updates and offers</span>
       </label>
       {status && <p className="hint">{status}</p>}
+      {isAdmin && <Link href="/admin" className="btn ghost">Review BPM/key suggestions</Link>}
       <Link href="/forgot" className="auth-link">Change password</Link>
       <div className="auth-row">
         <Link href="/" className="btn primary">Back to digging</Link>
