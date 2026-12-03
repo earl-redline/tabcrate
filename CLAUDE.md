@@ -93,6 +93,10 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 
 ## Decisions so far
 - Look: dark Google-grey, retro vinyl, streetwear/graffiti/skate-shop feel. Fonts: Permanent Marker + Archivo.
+  Design pass (Dec 3): the **header is the one bold element**, a concrete wall (CSS noise textures, no images)
+  with an orange overspray halo and paint drips under the TabCrate tag. Everything else stays quiet: faint grain
+  on the page, a gold "Now spinning" sticker, screen-printed buttons (flat colour + hard offset shadow). The block
+  is at the end of globals.css ("Design pass").
   Keep the spinning record: it reacts to the record (glow = key colour on the Camelot
   wheel, pulse and spin = BPM; voice records glow white and breathe slowly).
 - Filter rail sections, in order: **Music | Wildcard | Dialogue**.

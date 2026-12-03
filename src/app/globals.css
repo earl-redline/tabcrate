@@ -182,3 +182,65 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
   .item { grid-template-columns: 40px minmax(0, 1fr) auto; }
   .item .pos, .item .hide-small { display: none; }
 }
+
+/* ===== Design pass (Dec 3): one painted wall, everything else quiet =====
+   The header is the bold moment: a concrete wall with an overspray halo and a dripping TabCrate tag.
+   The rest only gets texture and hand-made print marks, so the music stays the focus. */
+:root {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --primer: #2f3033;
+  --print-shadow: 3px 3px 0 #0e0e10;
+}
+body { background-color: var(--bg); background-image: var(--grain); background-size: 220px; background-blend-mode: soft-light; }
+body::before { /* keep the grain faint: a soft veil over the texture */
+  content: ""; position: fixed; inset: 0; z-index: -1; background: color-mix(in srgb, var(--bg) 92%, transparent); pointer-events: none;
+}
+
+/* The wall */
+.site-header {
+  position: relative; isolation: isolate; overflow: hidden;
+  padding-top: 18px; padding-bottom: 22px;
+  background-color: #29292c;
+  background-image:
+    radial-gradient(ellipse 420px 120px at 120px 48%, color-mix(in srgb, var(--paint) 24%, transparent), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='160'%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .04' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  background-size: auto, 600px 160px;
+  border-bottom: 3px solid #141416;
+  box-shadow: inset 0 -14px 24px -18px #000;
+}
+.site-header::before { /* fine concrete grain, kept soft */
+  content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); background-size: 220px; opacity: 0.09; pointer-events: none;
+}
+.site-header .logo {
+  position: relative; font-size: clamp(34px, 5vw, 46px); color: var(--paint); padding: 0 6px 8px 2px;
+  text-shadow: 0 0 1px var(--paint), 2px 2px 0 #0e0e10, 0 0 18px color-mix(in srgb, var(--paint) 45%, transparent);
+  transform: rotate(-3deg);
+}
+.site-header .logo span { color: var(--ink); text-shadow: 2px 2px 0 #0e0e10; }
+.site-header .logo::after { /* paint drips under the tag */
+  content: ""; position: absolute; left: 4px; top: 74%; width: 46%; height: 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='34' viewBox='0 0 120 34'%3E%3Cg fill='%23ff5a36'%3E%3Cpath d='M8 0h5v18a2.5 2.5 0 0 1-5 0z'/%3E%3Ccircle cx='10.5' cy='22' r='2.6'/%3E%3Cpath d='M31 0h3.4v9a1.7 1.7 0 0 1-3.4 0z'/%3E%3Cpath d='M58 0h4.2v26a2.1 2.1 0 0 1-4.2 0z'/%3E%3Ccircle cx='60.1' cy='30' r='2.3'/%3E%3Cpath d='M86 0h3v12a1.5 1.5 0 0 1-3 0z'/%3E%3C/g%3E%3C/svg%3E") left top / contain no-repeat; pointer-events: none;
+}
+.site-header .tag { color: #c4c7ca; }
+.site-header .banner { background: color-mix(in srgb, #141416 70%, transparent); }
+
+/* Sticker slap: "Now spinning" */
+.deck .now {
+  display: inline-block; background: var(--gold); color: #141416; font-family: var(--font-marker); font-size: 14px;
+  padding: 2px 10px 1px; border-radius: 3px; transform: rotate(-2.5deg); box-shadow: var(--print-shadow); margin-bottom: 6px;
+}
+
+/* Screen-printed buttons: flat ink with an offset shadow instead of a soft glow */
+.btn.dig, .btn.primary { box-shadow: var(--print-shadow); }
+.btn.dig:active, .btn.primary:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #0e0e10; }
+.btn.dig { font-size: 19px; padding-inline: 22px; }
+
+/* Record panel and filter rail sit on the wall like boards */
+.deck { background-color: color-mix(in srgb, var(--panel) 94%, transparent); }
+.rail { background-color: color-mix(in srgb, var(--panel) 96%, transparent); }
+.fhead h3, .list-head h2 { letter-spacing: 0.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn.dig:active, .btn.primary:active { transform: none; }
+}
+
