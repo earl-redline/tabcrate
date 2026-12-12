@@ -135,10 +135,21 @@ function Progress({ activity }: { activity: Activity[] }) {
   );
 }
 
-export default function Coverage({ report }: { report: Report }) {
+export default function Coverage({ report, dialogue }: { report: Report; dialogue: number | null }) {
   const all = report.segments.find(s => s.dimension === "all");
+  const music = all?.total ?? 0;
   return <>
-    <p>Music only · Updated {new Date(report.updated).toISOString().slice(0,16).replace("T"," ")} UTC</p>
+    <p>Updated {new Date(report.updated).toISOString().slice(0,16).replace("T"," ")} UTC</p>
+    <section aria-label="Catalogue totals">
+      <dl className="cr-catalogue">
+        <div><dt>Total records</dt><dd>{dialogue === null ? "—" : num(music + dialogue)}</dd></div>
+        <div><dt>Music</dt><dd>{num(music)}</dd></div>
+        <div><dt>Dialogue</dt><dd>{dialogue === null ? "—" : num(dialogue)}</dd></div>
+      </dl>
+      {dialogue === null && <p className="cr-warn">Dialogue and total counts are unavailable. Try refreshing.</p>}
+    </section>
+    <h2>BPM &amp; key coverage</h2>
+    <p>Coverage percentages include music only. Dialogue is excluded.</p>
     {all ? <>
       <Overview all={all} />
       <Breakdown segments={report.segments} />

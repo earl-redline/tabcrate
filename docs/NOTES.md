@@ -216,12 +216,14 @@ Kept in the owner's private project notes (see `CLAUDE.md`), not in this public 
 
 Apply `supabase/migrations/20261212_music_coverage.sql` once in the Supabase SQL editor before deploying.
 It requires the existing `public.is_admin()` function. It adds a reporting table, read policy and aggregate
-function without editing any records. No new credentials are needed. Check Account → BPM/key coverage &
-suggestions as an admin. Other accounts should redirect away from /admin and cannot call the function.
+function without editing any records. No new credentials are needed. Admins can open Dashboard beside Favorites in the header or use Account → BPM/key coverage &
+suggestions. The header checks /api/account on load and when the tab becomes visible again. Other accounts should redirect away from /admin and cannot call the function.
 
 - `src/app/admin/page.tsx` loads `music_coverage()` using the signed-in account. Refresh takes a new snapshot.
   The review queue remains available if reporting fails. The browser receives aggregates only.
-- Counts exclude dialogue. Incomplete means missing at least one field. Neither means missing both.
+- The catalogue overview adds the music count from the report to an exact dialogue count requested in parallel.
+  If the dialogue count fails, both dialogue and total show a dash. The site footer may lag by 10 minutes.
+- BPM/key coverage counts exclude dialogue. Incomplete means missing at least one field. Neither means missing both.
   A track can appear in several genres or have different providers for BPM and key.
 - `loader/reporting.py` posts a single summary per completed, enabled enrichment step outside dry runs.
   A failed summary is logged and skipped. No per-track history is stored. Existing values count immediately.

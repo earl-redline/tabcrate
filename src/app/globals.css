@@ -95,6 +95,7 @@ a { color: var(--mint); }
 .btn.dig { background: var(--paint); color: var(--deep); font-size: 17px; font-family: var(--font-marker); font-weight: 400; letter-spacing: 1px; }
 .btn.ghost { background: var(--panel2); border: 1px solid var(--line); }
 .btn.fav { border-color: var(--heart); color: var(--heart); }
+.btn.dashboard { border-color: var(--mint); color: var(--mint); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .chip .n { opacity: 0.6; font-size: 11px; }
 .chipwrap { display: inline-flex; align-items: stretch; }
@@ -201,6 +202,9 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
   .player.half { margin-inline: auto; }
 }
 @media (max-width: 560px) {
+  .header-right.has-dashboard { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .header-right.has-dashboard .btn { justify-content: center; padding-inline: 4px; }
+  .header-right.has-dashboard .mobile-only { grid-row: 2; }
   .item { grid-template-columns: 40px minmax(0, 1fr) auto; }
   .item .pos, .item .hide-small { display: none; }
 }
