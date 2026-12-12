@@ -46,8 +46,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
-- `src/app/credits/page.tsx`: data credits. List every data source we use. (GetSongBPM links removed Nov 27 since
-  we have no key; if a key ever arrives, their terms require a backlink here and in the homepage footer.)
+- `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
@@ -68,7 +67,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
     kept between runs by the actions/cache step (built Nov 27: 7,564,214 recordings, 11 min; cache key
     `acousticbrainz-index-20220623-v1`). The step's time budget starts after any build. Marks `ab_checked_at`;
     sets bpm/key with `*_source='acousticbrainz'`.
-  - `getsongbpm.py`: optional BPM/key gap filler; skipped unless the `GETSONGBPM_KEY` secret exists. Untested live.
+  - `getsongbpm.py`: optional missing BPM pilot, disabled for scheduled runs.
   - `retitle.py`: fixes titles on records loaded before track-list matching (reads each release once, 1 request;
     re-queues MusicBrainz if the title changed and no match was found). Marks `title_checked_at`.
   - `matching.py`: title normalising/similarity, key-name parsing, and `title_from_tracklist`: record titles are the
@@ -198,8 +197,14 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   commercial use without a written agreement. Same for analysing its 30s previews.
 - Remaining BPM/key gaps: user corrections (planned), our own measuring (`measure.py`, Internet Archive files only),
   or a paid API later. Never analyse YouTube audio.
-- GetSongBPM: API sign-up form was broken for us (button did nothing, retried Nov 27). Not needed; dropped from credits.
-  Loader step stays dormant unless a `GETSONGBPM_KEY` secret is added (then restore the backlinks).
+- GetSongBPM pilot: deploy /credits before requesting a key at https://getsongbpm.com/api.
+  Use https://tabcrate.vercel.app/credits as the backlink. Store GETSONGBPM_KEY in GitHub Actions secrets.
+  In Daily dig, select only `getsongbpm` and enable Dry run. The pilot checks up to 500 missing-BPM music
+  records in stable random order with a 30 minute budget. Review aggregate candidate counts by source
+  and errors in the job log. No records, check timestamps or dashboard summaries are saved during the pilot.
+  Verify live response formats, version accuracy and usage permissions before enabling production.
+  The scheduled workflow deliberately leaves GETSONGBPM_ENABLE_WRITES unset. Only an explicit value of 1
+  in the loader environment permits non-dry writes. Saved results use the existing admin provider reports.
   Spotify's audio-features endpoint is closed to new apps. Tunebat has no API; don't scrape it.
   Later: user-submitted corrections, own analysis (Essentia is AGPL / commercial license).
 - Supabase free tier is 500 MB: keep rows lean; watch size as the daily dig grows the catalogue.
@@ -207,7 +212,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   so MusicBrainz keeps up), internet_archive 10, retitle 10, musicbrainz 165, acousticbrainz 5, measure 40, samples 20, getsongbpm 5 (skipped instantly without a key) (min/day). The first AcousticBrainz run downloads ~2 GB and builds the lookup file
   (one-off, longer).
 - YouTube Data API (future source): 10,000 quota units/day; a search costs 100 units.
-- Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
+- Keep loader secrets in GitHub Actions and site settings in Vercel. Never commit secrets.
 
 ## Roadmap
 Kept in the owner's private project notes (see `CLAUDE.md`), not in this public repo.

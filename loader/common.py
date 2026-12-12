@@ -208,6 +208,13 @@ class Supabase:
     def update_record(self, record_id: int, fields: dict) -> None:
         self._call("PATCH", f"/records?id=eq.{int(record_id)}", fields, {"Prefer": "return=minimal"})
 
+    def save_getsongbpm(self, record_id: int, fields: dict) -> bool:
+        """Only fill gaps that are still open when this lookup completes."""
+        path = f"/records?id=eq.{int(record_id)}&kind=eq.music&bpm=is.null&gsb_checked_at=is.null&select=id"
+        if "key_root" in fields:
+            path += "&key_root=is.null"
+        return bool(self._call("PATCH", path, fields, {"Prefer": "return=representation"}))
+
     def save_measurement(self, record_id: int, fields: dict) -> bool:
         """Skip the write if a correction arrived during decoding. Revisit remaining gaps later."""
         path = f"/records?id=eq.{int(record_id)}&kind=eq.music&source=eq.Internet%20Archive&select=id"
