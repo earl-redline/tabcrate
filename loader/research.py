@@ -182,17 +182,22 @@ class Tavily:
             available = min(available, key_limit - key_used)
         self.remaining = max(0, available)
 
-    def search(self, query):
+    def basic_results(self, query, **filters):
         if self.remaining <= 0:
             raise Paused
         self.remaining -= 1
         data = self.request("search", dict(
             query=query, search_depth="basic", auto_parameters=False, max_results=5,
-            include_answer=False, include_raw_content=False, include_domains=self.hosts,
-            include_domains_mode="restrict"))
+            include_answer=False, include_raw_content=False, **filters))
         hits = data["results"]
         if not isinstance(hits, list):
             raise ValueError("Invalid Tavily results")
+        return hits[:5]
+
+    def search(self, query):
+        if not self.hosts:
+            raise ValueError("Missing evidence hosts")
+        hits = self.basic_results(query, include_domains=self.hosts, include_domains_mode="restrict")
         return [dict(name=h["title"], url=h["url"], snippet=h["content"][:600])
                 for h in hits[:5] if isinstance(h, dict)
                 and all(isinstance(h.get(k), str) for k in ("title", "url", "content"))
