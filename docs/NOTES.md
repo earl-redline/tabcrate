@@ -116,6 +116,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 
 ## Decisions so far
 - Look: very dark navy page, panels and dark wells (`--navy: #0d1117`, owner's pick Dec 11; the header keeps its grey `--deep`), retro vinyl, streetwear/graffiti/skate-shop feel. Fonts: Permanent Marker + Archivo.
+  **Mobile (Dec 12):** under 900 px the filter rail is a full-screen drawer (its own scroll, sticky top bar with the section switch and Done, Esc closes it) opened by the Filters button, and the header stays sticky so that button is always in reach. Under 560 px the header drops the tagline and banner, chips and buttons are thumb-sized (44 px minimum), the deck's record shrinks and its buttons go two per row, and the queue toolbar splits into tabs + Share/Order rows. `.wrap` uses `100dvh`. Desktop (over 900 px) is unchanged.
   Design pass (Dec 3): faint grain on the page, a gold sticker on "Nothing spinning yet" (empty deck only; the
   "Now spinning" label stays plain), screen-printed buttons (flat colour + hard offset shadow). The block is at the
   end of globals.css ("Design pass"). Its painted-wall header (concrete texture, orange overspray, paint drips,

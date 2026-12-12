@@ -18,6 +18,8 @@ interface Props {
   filters: FilterState;
   onChange: (f: FilterState) => void;
   options: FilterOptions;
+  /** Closes the drawer on mobile (the rail is always shown on desktop). */
+  onClose: () => void;
 }
 
 /** Styles to offer: the most common ones under the chosen genres (or overall). */
@@ -26,7 +28,7 @@ function stylesFor(options: FilterOptions, genres: string[]): string[] {
   return list.slice(0, STYLE_LIMIT).map((s) => s.name);
 }
 
-export default function FilterRail({ open, section, onSection, filters, onChange, options }: Props) {
+export default function FilterRail({ open, section, onSection, filters, onChange, options, onClose }: Props) {
   // Splice-style: click the bubble to include it; click its "−" to leave it out.
   const toggleExclude = (group: ExcludeGroup, value: string) => {
     const current = filters.exclude[group];
@@ -103,12 +105,15 @@ export default function FilterRail({ open, section, onSection, filters, onChange
 
   return (
     <aside className={`rail${open ? " open" : ""}`} aria-label="Filters">
-      <div className="seg" role="tablist">
-        {SECTIONS.map((s) => (
-          <button key={s.id} role="tab" aria-selected={section === s.id} className={section === s.id ? "on" : ""} onClick={() => onSection(s.id)}>
-            {s.label}
-          </button>
-        ))}
+      <div className="rail-top">
+        <div className="seg" role="tablist">
+          {SECTIONS.map((s) => (
+            <button key={s.id} role="tab" aria-selected={section === s.id} className={section === s.id ? "on" : ""} onClick={() => onSection(s.id)}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <button className="btn ghost rail-done mobile-only" onClick={onClose}>Done</button>
       </div>
       <p className="note">{note}</p>
       <p className="note">Click a bubble to include it. Click its − to leave it out.</p>
