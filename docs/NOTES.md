@@ -90,10 +90,14 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
     the clearance panel tells them what needs clearing). Covers (track title "(… cover)" / "cover version", album
     "covers", subject "covers") are marked `is_cover` and shown with a **Cover** label. Generic reading titles get the
     book name: "Chapter 3: The Four Just Men". Not sent to MusicBrainz (almost never there; measure later).
-  - `measure.py`: **our own BPM/key measuring**, Internet Archive music only (never YouTube). ffmpeg streams ~60 s
-    of each MP3 (3 at a time), numpy estimates tempo (onset-envelope autocorrelation, double-time check, fine pass)
-    and key (note strengths vs Krumhansl-Kessler profiles). Unconfident results stay unknown. Saves
-    `bpm_source`/`key_source = 'tabcrate'`, marks `measured_at`. The workflow installs numpy for this step (the
+  - `measure.py`: **our own BPM/key measuring**, Internet Archive music only (never YouTube). ffmpeg decodes up to
+    60 s at 0:30 (from the beginning for short tracks). If a field is still missing after a full excerpt,
+    try 1:30. Use beat autocorrelation and Krumhansl-Kessler profiles. Keep uncertain fields unknown.
+    Only fill gaps, with conditional writes to protect corrections and source tags set to `tabcrate`.
+    `measured_at` records attempts including decode failures. Interleave up to 30 incomplete records last
+    attempted over a week ago (oldest first) with new music per run. Dry runs preview up to 30 of each.
+    Run `python -m unittest discover -s loader` for offline checks.
+    The workflow installs numpy for this step (the
     only non-standard-library dependency in the loader). Synthetic tests: tempo within 0.5 BPM, keys correct.
   - `samples.py`: "Samples / Sampled by" for MusicBrainz-matched records: one recording lookup each
     (`inc=recording-rels+artist-credits`, ~1 req/s), keeps "samples material" recording links (forward = this samples

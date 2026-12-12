@@ -208,6 +208,15 @@ class Supabase:
     def update_record(self, record_id: int, fields: dict) -> None:
         self._call("PATCH", f"/records?id=eq.{int(record_id)}", fields, {"Prefer": "return=minimal"})
 
+    def save_measurement(self, record_id: int, fields: dict) -> bool:
+        """Skip the write if a correction arrived during decoding. Revisit remaining gaps later."""
+        path = f"/records?id=eq.{int(record_id)}&kind=eq.music&source=eq.Internet%20Archive&select=id"
+        if "bpm" in fields:
+            path += "&bpm=is.null"
+        if "key_root" in fields:
+            path += "&key_root=is.null"
+        return bool(self._call("PATCH", path, fields, {"Prefer": "return=representation"}))
+
     def insert_records(self, rows: list[dict], conflict: str = "youtube_id") -> None:
         """Add new records; rows already stored (same youtube_id, or archive_id for Internet Archive) are skipped."""
         if rows:
