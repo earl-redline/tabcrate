@@ -11,7 +11,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 "TabCrate Dig — Private project notes"); keep personal or business details out of this public file.
 
 ## Stack
-- Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
+- Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `earl-redline/tabcrate`.
   Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
@@ -112,10 +112,11 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 
 ## Decisions so far
 - Look: dark Google-grey, retro vinyl, streetwear/graffiti/skate-shop feel. Fonts: Permanent Marker + Archivo.
-  Design pass (Dec 3): the **header is the one bold element**, a concrete wall (CSS noise textures, no images)
-  with an orange overspray halo and paint drips under the TabCrate tag. Everything else stays quiet: faint grain
-  on the page, a gold "Now spinning" sticker, screen-printed buttons (flat colour + hard offset shadow). The block
-  is at the end of globals.css ("Design pass").
+    Design pass (Dec 3): faint grain on the page, a gold sticker on "Nothing spinning yet" (empty deck only; the
+  "Now spinning" label stays plain), screen-printed buttons (flat colour + hard offset shadow). The block is at the
+  end of globals.css ("Design pass"). Its painted-wall header (concrete texture, orange overspray, paint drips,
+  bigger rotated logo) was removed on Dec 11: the header uses the plain `.site-header` / `.logo` / `.tag` /
+  `.banner` styles at the top of globals.css.
   Keep the spinning record: it reacts to the record (glow = key colour on the Camelot
   wheel, pulse and spin = BPM; voice records glow white and breathe slowly).
 - Filter rail sections, in order: **Music | Wildcard | Dialogue**.
