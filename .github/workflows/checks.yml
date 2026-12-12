@@ -1,0 +1,61 @@
+# Automatic checks on every pull request (and on main after a merge): the same tests Claude runs by hand.
+# A red ✗ on a PR means something broke: don't merge until it's green. Nothing here needs secrets.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: Site (types + tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        run: |
+          npm install --no-audit --no-fund
+          # Test-only tools, not part of the site: tsx runs the TypeScript checks, PGlite runs the SQL checks.
+          npm install --no-save --no-audit --no-fund tsx @electric-sql/pglite@0.6.3
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Filter and query checks
+        run: npx tsx src/lib/test-query.ts
+      - name: Shareable link checks
+        run: npx tsx src/lib/test-url.ts
+      - name: Traffic counter checks
+        run: npx tsx src/lib/test-analytics.ts
+      - name: Database (SQL) checks
+        run: |
+          for f in tests/*.mjs; do echo "== $f"; node "$f"; done
+
+  loader:
+    name: Nightly dig (Python tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: loader
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install numpy
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Tests
+        run: python -m unittest discover -p "test_*.py" -v
