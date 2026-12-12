@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FETCH_SIZE, QUEUE_SIZE } from "@/config/site";
 import { presetFor, type PresetId } from "@/lib/query";
 import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
+import { track } from "@/lib/track";
 import { digStateToQuery, paramsToDigState, type DigState } from "@/lib/urlState";
 import FilterRail from "./FilterRail";
 import Header from "./Header";
@@ -163,6 +164,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   const share = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
+      track("share_dig_copied");
       setShareLabel("Link copied ✓");
     } catch {
       setShareLabel("Couldn't copy");
@@ -264,6 +266,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   );
 
   const dig = useCallback(() => {
+    track("dig_pressed");
     if (queue[0]) {
       playNext(queue[0]);
     } else if (total > 0 && !loading) {
@@ -320,6 +323,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   // A record started playing: save it to History (the database merges a repeat and keeps the last 500).
   // Without an account there is nowhere to save it, so it's skipped quietly.
   const logPlay = useCallback((r: DigRecord) => {
+    track("play_started", [{ type: "source", value: r.audioUrl ? "archive" : "youtube" }]);
     if (!signedIn) return;
     setHistory((h) => (h[0]?.id === r.id ? h : [r, ...h].slice(0, HISTORY_SIZE)));
     fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) }).catch(() => {
@@ -356,6 +360,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   const applyPreset = (r: DigRecord, id: PresetId) => {
     const preset = presetFor(r, id);
     if (!preset) return;
+    track("preset_used", [{ type: "variant", value: id }]);
     const before = { section, filters };
     const undo = () => {
       pendingPreset.current = null;
@@ -382,6 +387,7 @@ export default function Digger({ options, startupError, initial }: Props) {
     }
     const id = current.id;
     const adding = !favorites.includes(id);
+    track("favorite_toggled", [{ type: "variant", value: adding ? "added" : "removed" }]);
     setFavorites((prev) => (adding ? [id, ...prev.filter((x) => x !== id)] : prev.filter((x) => x !== id)));
     try {
       const res = adding

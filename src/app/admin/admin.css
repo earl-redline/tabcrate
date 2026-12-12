@@ -6,7 +6,16 @@
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 .coverage header { padding: 26px 0; margin-bottom: 28px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.coverage header .logo { margin-right: auto; }
+.coverage header .logo { margin-right: 4px; }
+/* Tabs: Catalogue · Traffic · Reviews · Research (plain links, so the open tab is part of the address) */
+.coverage .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; margin-right: auto; }
+.coverage .admin-tabs a {
+  min-height: 40px; display: inline-flex; align-items: center; padding: 7px 13px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--navy); color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.coverage .admin-tabs a:hover { border-color: var(--mint); }
+.coverage .admin-tabs a[aria-current="page"] { background: var(--mint); border-color: var(--mint); color: var(--navy); font-weight: 700; }
+.coverage .admin-subtabs { flex: 0 0 auto; margin: 0; }
 .cr-head { justify-content: space-between; }
 .coverage h1, .coverage h2 { margin: 0; line-height: 1.25; }
 .coverage h1 { font: 400 clamp(24px,4vw,36px)/1.25 var(--font-marker); }
@@ -69,3 +78,20 @@
 .research details, .research article { margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
 .research summary { cursor: pointer; }
 .research .cr-tabs button { text-transform: capitalize; }
+.research .research-settings { margin-top: 22px; }
+.research .research-settings > summary { font-weight: 700; font-size: 16px; }
+
+/* Traffic tab */
+.traffic-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 12px 0 6px; }
+.traffic-stats > div { background: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.traffic-stats span { display: block; font-size: 13px; color: #b3becc; font-weight: 600; }
+.traffic-stats strong { display: block; font-size: clamp(24px, 4vw, 36px); letter-spacing: -.04em; color: var(--mint); line-height: 1.2; }
+.traffic-stats small { display: block; color: #8d99a8; font-size: 12px; }
+@media (max-width: 640px) { .traffic-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.traffic-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.traffic-cols h3 { margin: 14px 0 6px; font-size: 15px; }
+@media (max-width: 760px) { .traffic-cols { grid-template-columns: 1fr; } }
+.traffic-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 10px 0 0; font-size: 14px; }
+.traffic-facts dt { color: #b3becc; }
+.traffic-facts dd { margin: 0; font-weight: 600; }
+.coverage code { font-size: 13px; }

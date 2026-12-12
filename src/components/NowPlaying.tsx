@@ -7,6 +7,7 @@ import { camelotLabel, keyName } from "@/lib/music";
 import { availablePresets, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
 import { sourceNote } from "@/lib/sources";
+import { track } from "@/lib/track";
 import type { DigRecord, SampleLink } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
 import SuggestFix from "./SuggestFix";
@@ -112,6 +113,7 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn,
     try {
       // The TabCrate page for this record (it can be opened without an account).
       await navigator.clipboard.writeText(`${window.location.origin}/r/${encodeURIComponent(r.id)}`);
+      track("record_link_copied");
       setCopyLabel("Copied ✓");
     } catch {
       setCopyLabel("Couldn't copy");

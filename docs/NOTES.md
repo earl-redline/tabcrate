@@ -51,6 +51,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`, `LoginPrompt` (the closable first-visit
   log-in offer).
 - `src/app/r/[id]/page.tsx`: public page for one record (what shared links open).
+- Traffic counters (Dec 12): `src/lib/analytics.ts` (event rules, label cleaning, summary; pure and tested by
+  `src/lib/test-analytics.ts`), `src/lib/track.ts` (the browser queue), `src/components/PageView.tsx` (one page view
+  per page) and `src/app/api/track/route.ts` (the public counting endpoint). The numbers show on the admin Traffic tab.
 - **Search** (`src/lib/seo.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`): only the live production site
   (`VERCEL_ENV === "production"`) is indexed; preview builds and local dev are closed (`noindex` plus a
   disallow-all robots.txt). `robots.ts` allows the site and points to `/sitemap.xml`, and blocks account, admin,
@@ -286,6 +289,39 @@ suggestions. The header checks /api/account on load and when the tab becomes vis
   No result means an attempt produced neither a match nor a reported error. Errors include postponed MusicBrainz
   lookups, unreadable Archive audio and GetSongBPM request or parsing failures. Retries are repeat Archive
   measurements, not HTTP retries. Skipped conflicting Archive writes do not count.
+
+## Admin tabs and traffic counters (Dec 12)
+
+`/admin` has four tabs, each a web address, so only the open tab loads data: **Catalogue** (`?tab=catalogue`, the
+coverage overview above), **Traffic** (`?tab=traffic`; `&env=preview` or `&env=development` shows test builds),
+**Reviews** (`?tab=reviews`, visitor BPM/key suggestions) and **Research** (`?tab=research`: the candidates to approve,
+with the engine settings in a collapsed section at the bottom). The page checks `profiles.is_admin` first.
+
+Traffic counters are anonymous daily totals in `public.analytics_daily`. Apply `supabase/migrations/20261212_analytics.sql`
+once in the Supabase SQL editor. Until then the Traffic tab asks for it, and nothing is counted (visitors notice nothing).
+
+- Events, the same list in `EVENT_RULES` (`src/lib/analytics.ts`) and `analytics_allowed()` (the migration); keep them in step:
+  `page_view` (page home/record, source site or "(direct)", utm_source, campaign), `play_started` (youtube/archive),
+  `dig_pressed`, `share_dig_copied`, `record_link_copied`, `favorite_toggled` (added/removed), `preset_used`
+  (artist/label/like), `login_prompt_shown`, `login_prompt_dismissed`, `login_prompt_clicked` (login/signup).
+- Stored: a day, the build (`env`), the event name, at most one label, and a count. No cookies, IP addresses, visitor
+  ids, filter choices or search text. A source is a site name only ("google.com"); links from this site are not a source.
+  Labels are lower-cased, spaces become "-", only a-z 0-9 . _ ( ) - are kept, 80 characters at most.
+- Browser: events queue for up to 2 seconds and are sent together (at once when the page is hidden or closing).
+  A browser sending Do Not Track sends nothing. Sending never affects the page.
+- Server: `/api/track` always answers 204. It ignores requests from another site (Origin check) and bodies over 8 KB,
+  checks each event and label again, and calls `record_events()` with the publishable key. `VERCEL_ENV` picks the build:
+  "production" on the live site, "preview" on test builds, "development" locally, so test traffic never mixes with visitors.
+- Database: `record_events()` is public, but it can only add to counts, and each event and label type holds at most 200
+  different labels a day. `analytics_report(days, env)` is admin-only (it checks `is_admin()`) and reads up to 90 days; the
+  Traffic tab shows 30. The table has RLS on and no grants.
+- Two analytics systems now: Vercel Web Analytics (PR #54: page views in Vercel's dashboard, including country and region)
+  and these counters (product events, on the Traffic tab). `/privacy` describes both.
+- Tests: `npx tsx src/lib/test-analytics.ts` (rules, cleaning, summary) and `node tests/analytics.mjs` (the migration run
+  on PGlite, a real PostgreSQL engine: anonymous limits, the label cap, environments, admin-only report). Install PGlite
+  first as a temporary tool: `npm install --no-save @electric-sql/pglite@0.6.3`.
+- Not counted yet: plays on record pages (their YouTube player isn't hooked up, and their audio isn't counted either).
+  The owner's own visits are counted too.
 
 ## Music research (independent of Daily dig)
 

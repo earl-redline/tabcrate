@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import ClearancePanel from "@/components/ClearancePanel";
+import PageView from "@/components/PageView";
 import { dbConfigured, fetchByIds } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
 import { availablePresets, presetFor, type PresetId } from "@/lib/query";
@@ -120,6 +121,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
         </div>
       </header>
       <main className="record-page" style={{ "--kc": keyColor(r.key) } as CSSProperties}>
+        <PageView page="record" />
         <div className="now">{r.kind === "talk" ? "Voice record" : "Record"}</div>
         <h1 className="title">{r.title}</h1>
         <div className="artist">{r.artist}</div>
