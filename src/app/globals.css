@@ -2,7 +2,7 @@
    Colours live here as variables, so a re-theme is one place. */
 :root {
   color-scheme: dark;
-  --bg: #202124;
+  --bg: #0d1117; /* page background: very dark navy (owner's pick, Dec 11) */
   --panel: #2a2b2e;
   --panel2: #303134;
   --deep: #1b1c1e;
