@@ -19,6 +19,10 @@ export default function PrivacyPage() {
       <h2>What we save</h2>
       <ul>
         <li>Your favorites, so they follow you to any device.</li>
+        <li>
+          Your History: which records you started playing and when (your last 500). Only you can see it, and
+          &quot;Clear history&quot; deletes it.
+        </li>
         <li>BPM or key corrections you suggest, linked to your account so we can review them.</li>
         <li>Whether you ticked &quot;Email me TabCrate updates and offers&quot;, and when.</li>
       </ul>
