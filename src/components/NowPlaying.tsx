@@ -2,8 +2,9 @@
 
 // The deck: turntable on the left, the current record's details and buttons on the right.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { camelotLabel, keyName } from "@/lib/music";
+import { availablePresets, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
 import type { DigRecord, SampleLink } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
@@ -43,6 +44,44 @@ interface Props {
   onDig: () => void;
   onBack: () => void;
   onToggleFavorite: () => void;
+  /** The record actually started playing (for History). */
+  onStart: (r: DigRecord) => void;
+  /** Replace the filters with a "More from this…" / "More like this" preset. */
+  onPreset: (r: DigRecord, id: PresetId) => void;
+}
+
+/** Small menu: More from this artist / label, More like this (dialogue: speaker / label only). */
+function MoreMenu({ record: r, onPreset }: { record: DigRecord; onPreset: Props["onPreset"] }) {
+  const box = useRef<HTMLDetailsElement>(null);
+  const can = new Set(availablePresets(r));
+  const talk = r.kind === "talk";
+  const items: { id: PresetId; label: string; hint: string }[] = [
+    { id: "artist", label: talk ? "More from this speaker" : "More from this artist", hint: r.artist },
+    { id: "label", label: "More from this label", hint: can.has("label") ? r.label : "label unknown" },
+  ];
+  if (!talk) items.push({ id: "like", label: "More like this", hint: "same style, ±5 years, compatible key, BPM ±6%" });
+  return (
+    <details className="more-menu" ref={box}>
+      <summary>More like this ▾</summary>
+      <div className="more-list" role="menu">
+        {items.map((it) => (
+          <button
+            key={it.id}
+            role="menuitem"
+            disabled={!can.has(it.id)}
+            onClick={() => {
+              if (box.current) box.current.open = false;
+              onPreset(r, it.id);
+            }}
+          >
+            {it.label}
+            <small>{it.hint}</small>
+          </button>
+        ))}
+        <p className="note">Replaces your filters; you can tweak or clear them in the filter rail.</p>
+      </div>
+    </details>
+  );
 }
 
 function SampleList({ label, items }: { label: string; items: SampleLink[] }) {
@@ -77,7 +116,7 @@ function SampleList({ label, items }: { label: string; items: SampleLink[] }) {
   );
 }
 
-export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, onBack, onToggleFavorite }: Props) {
+export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, onBack, onToggleFavorite, onStart, onPreset }: Props) {
   const [copyLabel, setCopyLabel] = useState("Copy link");
 
   async function copy() {
@@ -163,7 +202,8 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
           </a>
           <button className="btn ghost" onClick={copy}>{copyLabel}</button>
         </div>
-        <Player record={r} />
+        <MoreMenu record={r} onPreset={onPreset} />
+        <Player record={r} onStart={onStart} />
         <a className="report" href={reportLink(r)} title="Email us about this record">
           ⚑ Report a problem with this record
         </a>

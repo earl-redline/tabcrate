@@ -3,16 +3,18 @@
 // Pure functions only, so they can be tested without a database: see src/lib/test-query.ts.
 
 import { compatibleKeyIds } from "./music";
-import type { ExcludeGroup, FilterState, SectionId, SortId } from "./types";
+import type { DigRecord, ExcludeGroup, FilterState, SectionId, SortId } from "./types";
 
 export const EXCLUDE_GROUPS: ExcludeGroup[] = ["genre", "style", "talk", "theme", "era", "region", "source"];
 
 export function emptyFilters(): FilterState {
   return {
-    chips: { genre: [], style: [], mode: [], key: [], talk: [], theme: [], type: [], era: [], region: [], source: [] },
+    chips: { genre: [], style: [], mode: [], key: [], talk: [], theme: [], type: [], era: [], region: [], source: [], artist: [], label: [] },
     exclude: { genre: [], style: [], talk: [], theme: [], era: [], region: [], source: [] },
     bpmMin: "",
     bpmMax: "",
+    yearMin: "",
+    yearMax: "",
     halfDouble: false,
     compatibleKeys: false,
     hideUnknown: false,
@@ -46,6 +48,13 @@ export function filterParams(section: SectionId, f: FilterState): [string, strin
   }
   if (c.region.length) p.push(["region", `in.${pgList(c.region)}`]);
   if (c.source.length) p.push(["source", `in.${pgList(c.source)}`]);
+  if (c.artist.length) p.push(["artist", `in.${pgList(c.artist)}`]);
+  if (c.label.length) p.push(["label", `in.${pgList(c.label)}`]);
+  const yMin = num(f.yearMin);
+  const yMax = num(f.yearMax);
+  if (!isNaN(yMin) && !isNaN(yMax)) groups.push(`and(year.gte.${Math.round(yMin)},year.lte.${Math.round(yMax)})`);
+  else if (!isNaN(yMin)) groups.push(`year.gte.${Math.round(yMin)}`);
+  else if (!isNaN(yMax)) groups.push(`year.lte.${Math.round(yMax)}`);
 
   if (section === "wild") {
     if (c.theme.length) p.push(["themes", `ov.${pgArray(c.theme)}`]);
@@ -123,7 +132,7 @@ export function sanitizeFilters(raw: unknown): FilterState {
   const chips = (r.chips ?? {}) as Record<string, unknown>;
   for (const k of Object.keys(f.chips) as (keyof FilterState["chips"])[]) {
     const v = chips[k];
-    if (Array.isArray(v)) f.chips[k] = v.filter((x): x is string => typeof x === "string" && x.length < 120).slice(0, 60);
+    if (Array.isArray(v)) f.chips[k] = v.filter((x): x is string => typeof x === "string" && x.length < 200).slice(0, 60);
   }
   const exclude = (r.exclude ?? {}) as Record<string, unknown>;
   for (const k of EXCLUDE_GROUPS) {
@@ -132,8 +141,88 @@ export function sanitizeFilters(raw: unknown): FilterState {
   }
   if (typeof r.bpmMin === "string") f.bpmMin = r.bpmMin.slice(0, 6);
   if (typeof r.bpmMax === "string") f.bpmMax = r.bpmMax.slice(0, 6);
+  if (typeof r.yearMin === "string") f.yearMin = r.yearMin.slice(0, 4);
+  if (typeof r.yearMax === "string") f.yearMax = r.yearMax.slice(0, 4);
   f.halfDouble = r.halfDouble === true;
   f.compatibleKeys = r.compatibleKeys === true;
   f.hideUnknown = r.hideUnknown === true;
   return f;
+}
+
+// ---- "More like this" presets ------------------------------------------------------------------------------
+// Each preset REPLACES the filters, so the rail shows exactly what was applied and it can be tweaked or cleared.
+// Any part whose value is unknown on the record is left out (never guessed) and listed in `skipped`.
+
+export type PresetId = "artist" | "label" | "like";
+
+export interface Preset {
+  section: SectionId;
+  filters: FilterState;
+  /** Parts left out because the record doesn't know them, e.g. ["BPM", "key"]. */
+  skipped: string[];
+}
+
+type PresetRecord = Pick<DigRecord, "kind" | "artist" | "label" | "genre" | "styles" | "year" | "key" | "bpm">;
+
+/** BPM window for "More like this": the record's BPM ±6% (half and double time counted by the query). */
+export const LIKE_BPM_SPREAD = 0.06;
+/** Year window for "More like this": the record's year ±5. */
+export const LIKE_YEAR_SPREAD = 5;
+
+const knownArtist = (a: string) => a.trim() !== "";
+// db.ts shows "Unknown label" when a record has none.
+const knownLabel = (l: string) => l.trim() !== "" && l !== "Unknown label";
+// Round outward to one decimal so the window is never narrower than asked (tiny epsilon for float noise).
+const down1 = (n: number) => String(Math.floor(n * 10 + 1e-9) / 10);
+const up1 = (n: number) => String(Math.ceil(n * 10 - 1e-9) / 10);
+
+/** Which presets a record can offer (a preset with nothing known isn't offered). */
+export function availablePresets(r: PresetRecord): PresetId[] {
+  return (["artist", "label", "like"] as PresetId[]).filter((id) => presetFor(r, id) !== null);
+}
+
+/** Filters for one preset, or null when the record knows nothing that preset needs. */
+export function presetFor(r: PresetRecord, id: PresetId): Preset | null {
+  const section: SectionId = r.kind === "talk" ? "talk" : "music";
+  const f = emptyFilters();
+  const skipped: string[] = [];
+
+  if (id === "artist") {
+    if (!knownArtist(r.artist)) return null;
+    f.chips.artist = [r.artist];
+    return { section, filters: f, skipped };
+  }
+  if (id === "label") {
+    if (!knownLabel(r.label)) return null;
+    f.chips.label = [r.label];
+    return { section, filters: f, skipped };
+  }
+
+  // "More like this": music only (dialogue records get the speaker and label presets).
+  if (r.kind !== "music") return null;
+  let parts = 0;
+  if (r.styles.length) {
+    f.chips.style = [...r.styles];
+    parts++;
+  } else if (r.genre) {
+    f.chips.genre = [r.genre];
+    parts++;
+  } else skipped.push("style");
+  if (r.year > 0) {
+    f.yearMin = String(r.year - LIKE_YEAR_SPREAD);
+    f.yearMax = String(r.year + LIKE_YEAR_SPREAD);
+    parts++;
+  } else skipped.push("year");
+  if (r.key) {
+    f.chips.key = [`${r.key.root}${r.key.mode}`];
+    f.compatibleKeys = true;
+    parts++;
+  } else skipped.push("key");
+  if (r.bpm != null && r.bpm > 0) {
+    f.bpmMin = down1(r.bpm * (1 - LIKE_BPM_SPREAD));
+    f.bpmMax = up1(r.bpm * (1 + LIKE_BPM_SPREAD));
+    f.halfDouble = true;
+    parts++;
+  } else skipped.push("BPM");
+  return parts ? { section, filters: f, skipped } : null;
 }

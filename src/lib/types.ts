@@ -78,7 +78,10 @@ export type ChipGroup =
   | "type"
   | "era"
   | "region"
-  | "source";
+  | "source"
+  /** Exact artist / label names, set by the "More from this…" presets (shown in the rail, clearable). */
+  | "artist"
+  | "label";
 
 /** Groups where a chip can also be excluded ("hide anything with this"). */
 export type ExcludeGroup = "genre" | "style" | "talk" | "theme" | "era" | "region" | "source";
@@ -95,6 +98,9 @@ export interface FilterState {
   exclude: Record<ExcludeGroup, string[]>;
   bpmMin: string;
   bpmMax: string;
+  /** Year range (inclusive), e.g. set by "More like this" to the record's year ±5. Empty = no limit. */
+  yearMin: string;
+  yearMax: string;
   halfDouble: boolean;
   compatibleKeys: boolean;
   hideUnknown: boolean;
