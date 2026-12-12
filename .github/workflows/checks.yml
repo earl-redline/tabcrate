@@ -31,12 +31,9 @@ jobs:
           npm install --no-save --no-audit --no-fund tsx @electric-sql/pglite@0.6.3
       - name: Type check
         run: npx tsc --noEmit -p .
-      - name: Filter and query checks
-        run: npx tsx src/lib/test-query.ts
-      - name: Shareable link checks
-        run: npx tsx src/lib/test-url.ts
-      - name: Traffic counter checks
-        run: npx tsx src/lib/test-analytics.ts
+      - name: TypeScript checks (every src/lib/test-*.ts)
+        run: |
+          for f in src/lib/test-*.ts; do echo "== $f"; npx tsx "$f"; done
       - name: Database (SQL) checks
         run: |
           for f in tests/*.mjs; do echo "== $f"; node "$f"; done

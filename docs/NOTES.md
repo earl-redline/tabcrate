@@ -96,9 +96,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   (16/32/48), all from the project's `tabcrate-avatar-1024.png`.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - **Automatic checks** (`.github/workflows/checks.yml`, Dec 12): on every pull request and on `main`, GitHub runs the
-  type check, `src/lib/test-*.ts` (query, shareable links, traffic counters), the SQL checks in `tests/*.mjs` (PGlite)
-  and the loader's Python tests (`loader/test_*.py`). No secrets needed. New test files: add them there (or to
-  `npm test`, which runs the TypeScript ones). A red ✗ on a PR = don't merge.
+  type check, every `src/lib/test-*.ts` (query, shareable links, traffic counters...), the SQL checks in `tests/*.mjs` (PGlite)
+  and the loader's Python tests (`loader/test_*.py`). No secrets needed. New `src/lib/test-*.ts`, `tests/*.mjs` and `loader/test_*.py` files
+  run automatically (`npm test` runs the TypeScript ones locally). A red ✗ on a PR = don't merge.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
     with `run(db, budget_minutes, dry_run) -> int` + one line in `SOURCES`.

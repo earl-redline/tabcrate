@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit -p .",
-    "test": "npx tsx src/lib/test-query.ts && npx tsx src/lib/test-url.ts && npx tsx src/lib/test-analytics.ts"
+    "test": "for f in src/lib/test-*.ts; do echo \"== $f\"; npx tsx \"$f\" || exit 1; done"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
