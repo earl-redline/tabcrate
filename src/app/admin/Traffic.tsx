@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { summarizeTraffic, type Breakdown, type TrafficReport, type TrafficSummary } from "@/lib/analytics";
 import { userRest } from "@/lib/auth";
+import Chart from "./Chart";
 
 const ENVS = [
   { id: "production", label: "Production", note: "" },
@@ -100,6 +101,19 @@ function Summary({ s }: { s: TrafficSummary }) {
         <p>
           Plays per page view: <b>{pct(s.playsPerView)}</b> · Shares per play: <b>{pct(s.sharesPerPlay)}</b>
         </p>
+      </section>
+
+      <section aria-label="Page views per day">
+        <h2>Page views per day</h2>
+        <p>The mint line is page views; the gold line is plays started.</p>
+        <Chart
+          labels={s.chart.map((d) => d.day)}
+          series={[
+            { name: "page views", color: "#5fe3b8", data: s.chart.map((d) => d.views) },
+            { name: "plays started", color: "#f2c14e", data: s.chart.map((d) => d.plays) },
+          ]}
+          label="Page views and plays started per day, last 30 days"
+        />
       </section>
 
       <section aria-label="Last 14 days">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AdminReview from "@/components/AdminReview";
 import { currentUser, userRest } from "@/lib/auth";
+import Chart from "./Chart";
 import Coverage, { type Report } from "./Coverage";
 import Research from "./Research";
 import Traffic from "./Traffic";
@@ -31,8 +32,25 @@ async function countDialogue(token: string): Promise<number | null> {
   }
 }
 
+interface GrowthDay { day: string; added: number; total: number }
+interface GrowthReport { updated: string; first_day: string | null; days: GrowthDay[] }
+
+async function loadGrowth(token: string): Promise<{ growth: GrowthReport | null; setup: boolean }> {
+  try {
+    const res = await userRest(token, "rpc/catalogue_growth", {
+      method: "POST", body: "{}", signal: AbortSignal.timeout(12000),
+    });
+    if (res.status === 404) return { growth: null, setup: true };
+    if (!res.ok) return { growth: null, setup: false };
+    return { growth: (await res.json()) as GrowthReport, setup: false };
+  } catch {
+    return { growth: null, setup: false };
+  }
+}
+
 async function CatalogueTab({ token }: { token: string }) {
   const dialogue = countDialogue(token);
+  const growthPromise = loadGrowth(token);
   let report: Report | null = null;
   let setup = false;
   try {
@@ -44,12 +62,33 @@ async function CatalogueTab({ token }: { token: string }) {
   } catch {
     // Reporting can be down; the rest of the page still opens.
   }
+  const { growth, setup: growthSetup } = await growthPromise;
+  const last = growth?.days[growth.days.length - 1];
+  const addedWeek = growth?.days.slice(-7).reduce((n, d) => n + d.added, 0) ?? 0;
   return (
     <>
       <div className="cr-head">
         <h1>Catalogue overview</h1>
         <a href="/admin" className="btn ghost">↻ Refresh</a>
       </div>
+      {growthSetup ? (
+        <p className="auth-error" role="alert">
+          To show catalogue growth, run supabase/migrations/20261212_catalogue_growth.sql in Supabase.
+        </p>
+      ) : growth && growth.days.length > 1 && last ? (
+        <section aria-label="Catalogue growth">
+          <h2>Catalogue growth</h2>
+          <Chart
+            labels={growth.days.map((d) => d.day)}
+            series={[{ name: "records", color: "#5fe3b8", data: growth.days.map((d) => d.total), fill: true }]}
+            label={`Total records, from 0 on ${growth.days[0].day} to ${last.total.toLocaleString("en-US")} on ${last.day}`}
+          />
+          <p>
+            Total records by day, counted from the day each record was added — from 0 on {growth.days[0].day} to{" "}
+            {last.total.toLocaleString("en-US")} today. Added in the last 7 days: {addedWeek.toLocaleString("en-US")}.
+          </p>
+        </section>
+      ) : null}
       {report ? <Coverage report={report} dialogue={await dialogue} /> : (
         <p className="auth-error" role="alert">
           {setup ? "To enable reporting, run supabase/migrations/20261212_music_coverage.sql in Supabase."
