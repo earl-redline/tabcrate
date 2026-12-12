@@ -11,7 +11,7 @@ Product notes and the roadmap are kept privately (the owner's Claude project "Ta
 "TabCrate Dig — Private project notes"); keep personal or business details out of this public file.
 
 ## Stack
-- Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `tabcrate-sample/tabcrate`.
+- Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `earl-redline/tabcrate`.
   Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
