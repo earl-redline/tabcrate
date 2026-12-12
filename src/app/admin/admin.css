@@ -61,3 +61,11 @@
 
 .coverage .cr-mobile { display: none; }
 @media (max-width: 720px) { .coverage .cr-mobile { display: block; } }
+
+.research fieldset { border: 0; padding: 0; margin: 0; }
+.research legend { color: var(--mint); font-weight: 600; }
+.research input { display: block; width: 9em; padding: 9px; margin-top: 4px; background: var(--navy); border: 1px solid var(--line); border-radius: 8px; }
+.research form { align-items: end; }
+.research details, .research article { margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.research summary { cursor: pointer; }
+.research .cr-tabs button { text-transform: capitalize; }
