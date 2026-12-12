@@ -84,8 +84,8 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   "Dig all" (chips.artist / chips.label with every spelling of the name). Slugs and placeholders in `src/lib/names.ts`
   (`nameSlug` keeps non-Latin letters; "P/N" -> `p-n`); a slug is looked up with a loose `ilike` pattern, then matched
   exactly (`namesForSlug` in `db.ts`). Indexed only with 5+ records (artists) / 3+ (labels) and not a placeholder
-  ("Various", "Unknown artist", "Not On Label…"); those are in the sitemap (`fetchNameCounts`). Record pages link the
-  artist name and label pill. Tests: `src/lib/test-names.ts`.
+  ("Various", "Unknown artist", "Not On Label…"); those are in the sitemap (`fetchNameCounts`). Record pages and the dig
+  page's deck (`NowPlaying`, opens in a new tab so the dig keeps playing) link the artist name and label pill. Tests: `src/lib/test-names.ts`.
 - **Crate pages** (PR #61): `/crates` + `/crates/[slug]`, defined in `src/config/crates.ts`: 24 keys (Camelot order,
   exact key; "with keys that mix" link), BPM bands 60–180 (10 wide, exact range; "with half and double time" link) and
   27 CURATED style + decade crates (edit `STYLE_CRATES`). Each page = intro by kind, count, a stable taste of 30 records
