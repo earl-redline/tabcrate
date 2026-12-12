@@ -158,6 +158,13 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   player or extracting audio, so never do that. Audio-only sources
   (Internet Archive files, Bandcamp's audio player)
   should play without any video.
+- **Instant play** (owner's request, Dec 12): Dig starts the sound by itself on desktop and mobile. `Player.tsx`
+  keeps ONE YouTube player (official IFrame Player API, youtube-nocookie host, `playsinline`) and ONE audio element
+  for the whole visit, and `startPlayback(record)` is called INSIDE the Dig / Back / queue / History click or space-bar
+  press (`playNext`, `back`, `playFromHistory` in `Digger.tsx`), before state updates. Browsers only allow sound from
+  a user action, on a player that already exists. Known limit: iPhone/iPad need one tap on the first YouTube video of
+  a visit; after that each dig plays by itself. Internet Archive audio starts straight away everywhere. The YouTube
+  player is stopped (never left playing hidden) when an audio-only record plays or the player is closed.
 - "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
   and in the footer; address = `SITE.reportEmail` (tabcrate@gmail.com), helper in `src/lib/report.ts`.
 - **The site is public** (owner's decision, Dec 12; it replaces "an account is required" from Dec 3). Anyone can
