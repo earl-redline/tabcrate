@@ -169,8 +169,8 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   /account). Approving runs a database trigger that copies the values onto the record with source `user`, shown as
   "suggested by TabCrate users, checked by us". `public.is_admin()` backs the row rules. API: `/api/suggestions`.
 - **History** (`/api/history`, `public.play_history`): saved when a record starts playing (`Player.tsx` onStart:
-  the audio "play" event, or the YouTube embed's own state messages via `enablejsapi=1`; nothing about the audio is
-  read). Database triggers merge a repeat play into one entry and keep the newest 500 per user. History tab in
+  the audio "play" event, or the "playing" state from YouTube's official IFrame Player API, loaded from
+  youtube.com/iframe_api and attached to our visible embed with `enablejsapi=1`; nothing about the audio is read). Database triggers merge a repeat play into one entry and keep the newest 500 per user. History tab in
   `QueueList`; clicking an entry replays it without touching filters or queue; "Clear history" asks first. Users can
   only send `record_id` (column grants + row rules). Mentioned on /privacy.
 - **More like this** (`presetFor` in `src/lib/query.ts`, menu in `NowPlaying.tsx`): More from this artist / label,
