@@ -210,11 +210,6 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
           <Link href="/">Open the crate</Link> to dig by genre, key, BPM, era and more.
         </p>
       </main>
-      <footer className="site-footer">
-        <span>TabCrate</span>
-        <Link href="/credits">Data credits</Link>
-        <Link href="/privacy">Privacy</Link>
-      </footer>
     </>
   );
 }

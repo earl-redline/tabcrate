@@ -1,6 +1,7 @@
 // Server-only: talks to Supabase Auth over its REST API (no client library) and manages the session cookies.
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
+import { SITE } from "@/config/site";
 import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_MAX_AGE, readToken, tokenExpired } from "./session";
 
 const URL_BASE = process.env.SUPABASE_URL;
@@ -94,7 +95,7 @@ export async function userRest(token: string, path: string, init: RequestInit = 
 /** This site's own address for links in emails (works on test builds too). */
 export function siteOrigin(req: Request): string {
   const h = req.headers;
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "tabcrate.vercel.app";
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? new URL(SITE.url).host;
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }

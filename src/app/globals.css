@@ -185,7 +185,8 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .more-list .note { padding: 6px 10px 4px; margin: 0; }
 
 /* Footer + credits */
-.site-footer { border-top: 1px solid var(--line); padding: 18px max(3vw, 16px); font-size: 13px; color: var(--quiet); display: flex; gap: 16px; flex-wrap: wrap; }
+.site-footer { border-top: 1px solid var(--line); padding: 18px max(3vw, 16px); font-size: 13px; color: var(--quiet); display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+.footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
 .credits { max-width: 720px; margin: 0 auto; padding: 40px 20px 60px; }
 .credits h1 { font-family: var(--font-marker); font-weight: 400; font-size: 36px; color: var(--paint); margin: 0 0 16px; }
 .credits h2 { font-size: 18px; margin: 28px 0 6px; }

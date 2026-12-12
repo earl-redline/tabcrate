@@ -5,9 +5,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FETCH_SIZE, QUEUE_SIZE, SITE } from "@/config/site";
+import { FETCH_SIZE, QUEUE_SIZE } from "@/config/site";
 import { presetFor, type PresetId } from "@/lib/query";
-import { reportLink } from "@/lib/report";
 import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
 import { digStateToQuery, paramsToDigState, type DigState } from "@/lib/urlState";
 import FilterRail from "./FilterRail";
@@ -519,11 +518,6 @@ export default function Digger({ options, startupError, initial }: Props) {
           />
         </main>
       </div>
-      <footer className="site-footer">
-        <span>TabCrate · {options.total.toLocaleString()} records and growing</span>
-        <Link href="/credits">Data credits</Link>
-        <a href={reportLink()}>Report a problem ({SITE.reportEmail})</a>
-      </footer>
       <LoginPrompt open={promptOpen} onClose={closePrompt} />
     </>
   );

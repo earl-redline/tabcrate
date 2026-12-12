@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Archivo, Permanent_Marker } from "next/font/google";
 import { SITE } from "@/config/site";
 import { robotsFor } from "@/lib/seo";
+import SiteFooter from "@/components/SiteFooter";
 import "./globals.css";
 
 const marker = Permanent_Marker({ weight: "400", subsets: ["latin"], variable: "--font-permanent-marker" });
@@ -17,7 +19,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${marker.variable} ${archivo.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SiteFooter />
+        {/* Vercel Web Analytics: anonymous page views, no cookies (turned on in the Vercel dashboard). */}
+        <Analytics />
+      </body>
     </html>
   );
 }

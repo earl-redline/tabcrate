@@ -54,7 +54,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - **Search** (`src/lib/seo.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`): only the live production site
   (`VERCEL_ENV === "production"`) is indexed; preview builds and local dev are closed (`noindex` plus a
   disallow-all robots.txt). `robots.ts` allows the site and points to `/sitemap.xml`, and blocks account, admin,
-  API and login paths. `sitemap.ts` lists `/`, `/credits`, `/privacy` and every record page that has something to
+  API and login paths. `sitemap.ts` lists `/`, `/credits`, `/privacy`, `/terms` and every record page that has something to
   play (YouTube or Internet Archive audio), rebuilt hourly from `fetchPlayableRecordIds()` in `db.ts`. The
   public address is `SITE.url` in `site.ts`; change it with the domain.
   - Record pages (`/r/[id]`): title, description (year, genre, BPM, key), a canonical link, and `MusicRecording`
@@ -62,11 +62,20 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   - Home page: indexed only without filters. A dig with filters (`?genre=...`) is `noindex` with the canonical set
     to `/`, so shuffled and filtered URLs don't pile up as duplicates.
   - The sitemap is split with `generateSitemaps` in `sitemap.ts`: `/sitemap/0.xml`, `/sitemap/1.xml`... of 40,000
-    records each (Google's limit is 50,000 per file). The first file also holds `/`, `/credits` and `/privacy`.
+    records each (Google's limit is 50,000 per file). The first file also holds `/`, `/credits`, `/privacy` and `/terms`.
     `/sitemap.xml` (`src/app/sitemap.xml/route.ts`) is the index that lists them; it's the URL submitted to Google
     and Bing, so keep it. The count is rebuilt hourly from the database.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
+- `src/components/SiteFooter.tsx`: the footer on EVERY page, added once in `src/app/layout.tsx` ("N records and
+  growing" · Data credits · Privacy · Terms · Report a problem). Pages don't add their own footer.
+- `src/app/terms/page.tsx`: Terms in plain English. DRAFT for the owner to review (Dec 12), not legal advice; it
+  covers clearing samples being the user's job, BPM/key as estimates ("?" when unknown), licence labels coming from
+  the source (and differing by country), accounts, suggestions/reports, changes, and contact.
+- Vercel Web Analytics: `<Analytics />` from `@vercel/analytics` in the root layout (anonymous page views, no
+  cookies; switched on in the Vercel dashboard). No custom events.
+- Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
+  When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
