@@ -8,6 +8,8 @@ MusicBrainz allows about 1 request per second and asks for an identifying User-A
 
 from __future__ import annotations
 
+import reporting
+
 import json
 import time
 from datetime import datetime, timezone
@@ -174,4 +176,6 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
             break
     print(f"MusicBrainz: done. Matched {matched} of {checked} records"
           f"{f'; {postponed} postponed because MusicBrainz was failing' if postponed else ''}.")
+    if not dry_run:
+        reporting.report(db, "musicbrainz", checked + postponed, matched, errors=postponed)
     return 0  # adds no new records; it fills in links

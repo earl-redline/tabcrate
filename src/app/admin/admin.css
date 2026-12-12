@@ -1,0 +1,55 @@
+.coverage {
+  width: min(1040px, 94%); margin: 0 auto 72px; font-variant-numeric: tabular-nums;
+  --well: #131b26;
+}
+.coverage header, .cr-head, .cr-legend, .cr-tabs {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.coverage header { padding: 26px 0; margin-bottom: 28px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.coverage header .logo { margin-right: auto; }
+.cr-head { justify-content: space-between; }
+.coverage h1, .coverage h2 { margin: 0; line-height: 1.25; }
+.coverage h1 { font: 400 clamp(24px,4vw,36px)/1.25 var(--font-marker); }
+.coverage h2 { font-size: 20px; }
+.coverage p, .coverage small { color: #b3becc; font-size: 14px; margin: 8px 0; }
+.coverage p.auth-error, .coverage .cr-warn { color: #ff927c; }
+.coverage section {
+  margin: 20px 0; padding: clamp(15px, 3vw, 26px); border: 1px solid var(--line);
+  background: var(--well); border-radius: 16px; overflow-wrap: anywhere;
+}
+.cr-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; font-weight: 600; }
+.cr-stats strong { display: block; font-size: clamp(26px,4vw,40px); letter-spacing: -.04em; }
+.cr-stats small { font-weight: 400; }
+.cr-stats div:last-child strong, .cr-scroll b { color: var(--mint); }
+.cr-bar { display: flex; height: 14px; overflow: hidden; border-radius: 5px; margin: 22px 0 14px; }
+.cr-legend { gap: 8px 22px; font-size: 14px; }
+.cr-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+.cr-legend b { margin-left: 4px; }
+.cr-tabs { gap: 6px; margin: 14px 0 8px; }
+.cr-tabs button, .coverage select {
+  cursor: pointer; border-radius: 9px; background: var(--navy); border: 1px solid var(--line);
+  min-height: 40px; padding: 7px 13px; font-size: 14px; max-width: 100%;
+}
+.cr-tabs button[aria-pressed=true] { background: var(--mint); color: var(--navy); font-weight: bold; }
+.cr-tabs button:hover, .coverage select:hover { border-color: var(--mint); }
+.cr-scroll { overflow: auto; max-height: 420px; }
+.cr-scroll table { border-spacing: 0; width: 100%; font-size: 14px; white-space: nowrap; }
+.cr-scroll th, .cr-scroll td { text-align: right; padding: 12px 10px; border-bottom: 1px solid var(--line); }
+.cr-scroll th:first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: var(--well); min-width: 110px; max-width: 190px; white-space: normal; overflow-wrap: break-word; }
+.cr-scroll thead th { position: sticky; top: 0; z-index: 1; font-size: 13px; color: #b3becc; background: var(--well); }
+.cr-scroll thead th:first-child { z-index: 2; }
+.cr-meter { display: block; height: 4px; border-radius: 8px; min-width: 64px; background: var(--line); margin-top: 4px; }
+.cr-meter i { display: block; height: 100%; background: var(--mint); border-radius: inherit; }
+.coverage #review { scroll-margin: 20px; }
+.coverage #review h2 { margin-bottom: 18px; }
+@media (max-width: 640px) {
+  .cr-stats { grid-template-columns: repeat(2, 1fr); }
+  .coverage header { font-size: 13px; gap: 10px; padding: 18px 0; margin-bottom: 18px; }
+  .coverage .logo { font-size: 24px; }
+  .coverage .btn { padding-inline: 10px; }
+  .cr-scroll th, .cr-scroll td { padding: 10px 8px; }
+  .cr-tabs button { flex: 1; padding-inline: 6px; }
+}
+
+.coverage .cr-mobile { display: none; }
+@media (max-width: 720px) { .coverage .cr-mobile { display: block; } }

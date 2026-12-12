@@ -217,3 +217,7 @@ revoke truncate, references, trigger on public.play_history from authenticated;
 --     played_at to now and skip the insert, so a record playing twice in a row keeps one entry.
 --   play_history_trim (after insert): delete the user's entries beyond the newest 500.
 -- See the live definitions with: select pg_get_functiondef('public.play_history_merge_repeat'::regproc);
+
+-- Pending migration 20261212_music_coverage (full definition in migrations/20261212_music_coverage.sql).
+-- public.enrichment_runs stores one summary per completed provider step. Admin-only SELECT via RLS.
+-- public.music_coverage() checks public.is_admin() and returns music-only coverage and 14 days of activity.

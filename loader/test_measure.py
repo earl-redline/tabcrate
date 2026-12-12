@@ -61,11 +61,13 @@ class MeasurementTests(unittest.TestCase):
         for dry in (True, False):
             db = Mock()
             db.select.side_effect = [[], [ROW]]
-            with patch.object(measure, "decode", return_value=None):
+            with patch.object(measure, "decode", return_value=None), patch("reporting.report") as report:
                 measure.run(db, 1, dry)
             if dry:
                 db.save_measurement.assert_not_called()
+                report.assert_not_called()
             else:
+                report.assert_called_once_with(db, "tabcrate", 1, 0, errors=1, retries=0, bpm=0, keys_found=0)
                 self.assertEqual(set(db.save_measurement.call_args.args[1]), {"measured_at"})
 
     def test_conditional_write(self):
