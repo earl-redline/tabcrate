@@ -9,8 +9,8 @@
 // Each visitor's choice is remembered in their browser.
 //
 // onStart fires once when the record actually starts playing (for History), not when it's merely loaded:
-// the <audio> "play" event, or YouTube's own player-state message ("playing") from its official embed
-// (enablejsapi=1). We only listen to the player; nothing about the audio is read or extracted.
+// the <audio> "play" event, or the "playing" state from YouTube's official IFrame Player API attached to our
+// visible embed (enablejsapi=1). We only listen to the player's state; nothing about the audio is read.
 
 import { useEffect, useRef, useState } from "react";
 import { PLAYER_DEFAULT_MODE, type PlayerMode } from "@/config/site";
@@ -20,6 +20,48 @@ const STORAGE_KEY = "tabcrate-player-mode";
 const MODES: PlayerMode[] = ["mini", "full", "off"];
 
 const YT_ORIGIN = "https://www.youtube-nocookie.com";
+
+// Just the parts of YouTube's IFrame Player API we use (https://developers.google.com/youtube/iframe_api_reference).
+interface YTPlayerEvent {
+  data: number;
+  target: { getPlayerState?: () => number };
+}
+interface YTApi {
+  Player: new (
+    el: HTMLIFrameElement,
+    opts: { host?: string; events: { onReady?: (e: YTPlayerEvent) => void; onStateChange?: (e: YTPlayerEvent) => void } },
+  ) => unknown;
+}
+declare global {
+  interface Window {
+    YT?: YTApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+/** Load YouTube's IFrame Player API script once per page. */
+let ytApi: Promise<YTApi> | null = null;
+function loadYouTubeApi(): Promise<YTApi> {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (!ytApi) {
+    ytApi = new Promise<YTApi>((resolve, reject) => {
+      const previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        previous?.();
+        if (window.YT) resolve(window.YT);
+      };
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      script.async = true;
+      script.onerror = () => {
+        ytApi = null; // try again with the next record
+        reject(new Error("YouTube API didn't load"));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return ytApi;
+}
 
 export default function Player({ record, onStart }: { record: DigRecord; onStart?: (r: DigRecord) => void }) {
   const [mode, setMode] = useState<PlayerMode>(PLAYER_DEFAULT_MODE);
@@ -40,38 +82,33 @@ export default function Player({ record, onStart }: { record: DigRecord; onStart
   const startedRef = useRef(started);
   startedRef.current = started;
 
-  // YouTube: ask the embed to send its state, and watch for "playing" (state 1).
+  // YouTube: attach YouTube's official IFrame Player API to our embed and watch for "playing" (state 1).
   const youtubeOn = !record.audioUrl && !!record.youtubeId && mode !== "off";
   useEffect(() => {
     if (!youtubeOn) return;
-    let heard = false;
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin !== YT_ORIGIN || e.source !== frame.current?.contentWindow) return;
-      let data: { event?: string; info?: unknown };
-      try {
-        data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-      } catch {
-        return;
-      }
-      heard = true;
-      const state =
-        data?.event === "onStateChange"
-          ? data.info
-          : data?.event === "infoDelivery" || data?.event === "initialDelivery"
-            ? (data.info as { playerState?: number } | null)?.playerState
-            : undefined;
-      if (state === 1) startedRef.current();
-    };
-    window.addEventListener("message", onMessage);
-    // The embed only starts talking after it hears "listening"; repeat until it answers (as YouTube's own API does).
-    let tries = 0;
-    const timer = setInterval(() => {
-      if (heard || ++tries > 40) return clearInterval(timer);
-      frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: "tabcrate", channel: "widget" }), YT_ORIGIN);
-    }, 250);
+    let cancelled = false;
+    loadYouTubeApi()
+      .then((YT) => {
+        const el = frame.current;
+        if (cancelled || !el) return;
+        new YT.Player(el, {
+          host: YT_ORIGIN, // our embed is the privacy-enhanced (youtube-nocookie) player
+          events: {
+            // Autoplay may already have started before we attached: check once when ready.
+            onReady: (e) => {
+              if (!cancelled && e.target.getPlayerState?.() === 1) startedRef.current();
+            },
+            onStateChange: (e) => {
+              if (!cancelled && e.data === 1) startedRef.current();
+            },
+          },
+        });
+      })
+      .catch(() => {
+        /* API couldn't load (blocked or offline): the video still plays, it just isn't added to History */
+      });
     return () => {
-      window.removeEventListener("message", onMessage);
-      clearInterval(timer);
+      cancelled = true;
     };
   }, [youtubeOn, record.youtubeId, mode]);
 
