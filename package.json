@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "for f in src/lib/test-*.ts; do echo \"== $f\"; npx tsx \"$f\" || exit 1; done"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
