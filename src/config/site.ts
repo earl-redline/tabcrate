@@ -8,6 +8,8 @@ import type { SectionId, SortId } from "@/lib/types";
 
 export const SITE = {
   name: "TabCrate",
+  /** The public address, used for search links (canonical links, sitemap, robots.txt). Change it with the domain. */
+  url: "https://tabcrate.vercel.app",
   tagline: "Dig smarter: stack every filter, or use one",
   /** Shown while BPM/key values are still placeholders. Set to "" to hide. */
   banner: "Early preview: new records and BPM/key data arrive daily",

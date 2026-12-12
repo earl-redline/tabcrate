@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import Digger from "@/components/Digger";
 import { dbConfigured, fetchFilterOptions } from "@/lib/db";
+import { robotsFor } from "@/lib/seo";
 import type { FilterOptions } from "@/lib/types";
 import { paramsToDigState } from "@/lib/urlState";
 
@@ -9,6 +11,12 @@ export const revalidate = 600;
 const EMPTY: FilterOptions = { genres: [], styles: [], talk: {}, themes: {}, eras: [], regions: [], sources: [], total: 0 };
 
 type SearchParams = Record<string, string | string[] | undefined>;
+
+// Only the plain front page is indexed. A dig with filters (?genre=...) points back to it.
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const filtered = Object.keys(await searchParams).length > 0;
+  return { alternates: { canonical: "/" }, robots: robotsFor(!filtered) };
+}
 
 /** Next gives search params as an object; the URL helpers want a URLSearchParams. */
 function toQuery(sp: SearchParams): URLSearchParams {
