@@ -161,6 +161,16 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .ia { font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ic { font-size: 13px; color: var(--quiet); white-space: nowrap; text-align: right; }
 .ic.h { color: var(--heart); }
+/* Crate pages, guide and FAQ */
+.crate-page, .guide-page { max-width: 860px; }
+.crumbs a { color: var(--quiet); }
+.crate-actions { margin: 18px 0 8px; }
+.crate-page .chip, .record-crates .chip { text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; }
+.item-link { text-decoration: none; color: var(--ink); }
+.record-crates { margin-top: 22px; }
+.record-crates h2 { font-size: 16px; margin: 0 0 8px; }
+.guide-page li { margin-bottom: 6px; }
+
 /* /public-domain */
 .pd-page { max-width: 860px; }
 .pd-filters { display: grid; gap: 8px; margin: 22px 0 6px; }
