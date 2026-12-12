@@ -14,6 +14,7 @@ import FilterRail from "./FilterRail";
 import Header from "./Header";
 import LoginPrompt from "./LoginPrompt";
 import NowPlaying from "./NowPlaying";
+import { preloadPlayer, startPlayback } from "./Player";
 import QueueList, { type ListView } from "./QueueList";
 
 const FAVORITES_KEY = "tabcrate-favorites"; // old browser-only favorites, moved to the account on first visit
@@ -62,6 +63,8 @@ export default function Digger({ options, startupError, initial }: Props) {
   const [shareLabel, setShareLabel] = useState("Share this dig");
 
   const requestId = useRef(0);
+  // Fetch YouTube's player script as soon as the page opens, so the first Dig doesn't wait for it.
+  useEffect(() => preloadPlayer(), []);
   const currentRef = useRef<DigRecord | null>(null);
   currentRef.current = current;
   // Set by a "More like this" preset: when its first page arrives, dig from it (or say nothing matched).
@@ -253,6 +256,7 @@ export default function Digger({ options, startupError, initial }: Props) {
 
   const playNext = useCallback(
     (next: DigRecord) => {
+      startPlayback(next); // inside the click/key press, so the sound can start straight away
       setPrevious(current);
       setCurrent(next);
       setQueue((q) => q.filter((r) => r.id !== next.id));
@@ -271,6 +275,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   // One step back: return to the previous record; the current one goes back to the front of the queue.
   const back = () => {
     if (!previous) return;
+    startPlayback(previous);
     const now = current;
     setCurrent(previous);
     setPrevious(null);
@@ -307,6 +312,7 @@ export default function Digger({ options, startupError, initial }: Props) {
 
   // History: clicking an entry plays it again without touching the filters or the queue.
   const playFromHistory = (r: DigRecord) => {
+    startPlayback(r);
     if (r.id !== current?.id) setPrevious(current);
     setCurrent(r);
     if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: "smooth" });

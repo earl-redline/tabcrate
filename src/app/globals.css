@@ -107,6 +107,8 @@ a { color: var(--mint); }
 .minus.on { background: var(--exclude); border-color: var(--exclude); color: #fff; }
 .player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--navy); border: 1px solid var(--line); }
 .player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.player iframe { height: auto; } /* YouTube's player sets a fixed height; keep it 16:9 at any width */
+.player[hidden] { display: none; }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }
 .player-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; color: var(--quiet); }
 .player-off span { flex: 1; }
