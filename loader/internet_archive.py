@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from common import NETWORK_ERRORS
 
 SOURCE = "Internet Archive"
@@ -43,6 +43,27 @@ COLLECTIONS = [
     ("netlabels", "music", None, TRACKS_PER_ITEM, None),        # free-culture music labels
     ("opensource_audio", None, None, TRACKS_PER_ITEM, None),    # community uploads; kind worked out from subjects
 ]
+
+# Audiobooks (owner's decision, Dec 12): none for two weeks, then about half of what was coming in.
+# "Audiobook" = any LibriVox item (books and poetry readings, whichever collection it turns up in: most arrived via
+# opensource_audio, not librivoxaudio) or any item we classify as "Audiobook". Each gets 1 chapter.
+# Dec 9-12 brought in ~340 a night, crowding out music. Nothing already in the crate is removed.
+AUDIOBOOKS_PAUSED_UNTIL = date(2026, 12, 26)  # first run (UTC date) where audiobooks come back
+AUDIOBOOKS_PER_RUN = 170                      # after the pause: ~half of the ~340 a night before it
+AUDIOBOOK_CHAPTERS = 1
+
+
+def audiobook_allowance(today: date | None = None) -> int:
+    """How many audiobook items tonight's run may add."""
+    today = today or datetime.now(timezone.utc).date()
+    return 0 if today < AUDIOBOOKS_PAUSED_UNTIL else AUDIOBOOKS_PER_RUN
+
+
+def is_audiobook(item: str, collection: str, rows: list[dict] | None = None) -> bool:
+    if collection == "librivoxaudio" or "librivox" in item.lower():
+        return True
+    return any("Audiobook" in (r.get("styles") or []) for r in rows or [])
+
 
 # archive.org subjects -> Discogs genre names (the site's genre filter uses Discogs' exact names).
 GENRE_WORDS = [
@@ -273,6 +294,10 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
     added = items_used = skipped_license = 0
     rounds = 0
     used_per_collection: dict[str, int] = {}
+    audiobooks_left = audiobook_allowance()
+    audiobooks_added = audiobooks_skipped = 0
+    if not audiobooks_left:
+        print(f"  Audiobooks paused until {AUDIOBOOKS_PAUSED_UNTIL.isoformat()} (owner's decision, Dec 12).")
     while time.time() < deadline and rounds < 30 and added < MAX_RECORDS_PER_RUN:
         rounds += 1
         for collection, kind_hint, talk_default, max_tracks, max_items in COLLECTIONS:
@@ -280,6 +305,8 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                 break
             if max_items is not None and used_per_collection.get(collection, 0) >= max_items:
                 continue
+            if collection == "librivoxaudio" and not audiobooks_left:
+                continue  # nothing allowed from here tonight: don't spend requests on it
             ids = search_page(client, collection)
             have = db.existing_archive_items(ids) if ids else set()
             new = [i for i in ids if i not in have]
@@ -289,6 +316,9 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                     break
                 if max_items is not None and used_per_collection.get(collection, 0) >= max_items:
                     break
+                if not audiobooks_left and is_audiobook(item, collection):
+                    audiobooks_skipped += 1
+                    continue  # known audiobook from its name: skip before fetching its details
                 meta = client.get(f"https://archive.org/metadata/{urllib.parse.quote(item)}")
                 if not meta:
                     continue
@@ -296,6 +326,13 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                 if not rows:
                     skipped_license += 1
                     continue
+                if is_audiobook(item, collection, rows):
+                    if not audiobooks_left:
+                        audiobooks_skipped += 1
+                        continue
+                    rows = rows[:AUDIOBOOK_CHAPTERS]
+                    audiobooks_left -= 1
+                    audiobooks_added += 1
                 items_used += 1
                 used_per_collection[collection] = used_per_collection.get(collection, 0) + 1
                 batch += rows[:MAX_RECORDS_PER_RUN - added - len(batch)]
@@ -309,5 +346,6 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                     db.insert_records(batch, conflict="archive_id")
                 added += len(batch)
     print(f"Internet Archive: done. {added} records from {items_used} items {used_per_collection} "
-          f"({skipped_license} skipped: license or no playable audio), {client.requests} requests.")
+          f"({skipped_license} skipped: license or no playable audio), {client.requests} requests. "
+          f"Audiobooks: {audiobooks_added} added, {audiobooks_skipped} skipped.")
     return added
