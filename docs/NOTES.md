@@ -317,6 +317,12 @@ once in the Supabase SQL editor. Until then the Traffic tab asks for it, and not
   Traffic tab shows 30. The table has RLS on and no grants.
 - Two analytics systems now: Vercel Web Analytics (PR #54: page views in Vercel's dashboard, including country and region)
   and these counters (product events, on the Traffic tab). `/privacy` describes both.
+- Charts (Dec 12): `src/app/admin/Chart.tsx` draws a plain SVG line chart (no library). The Catalogue tab's growth graph
+  uses `catalogue_growth()` (`supabase/migrations/20261212_catalogue_growth.sql`, run once in the SQL editor): running
+  record totals by the day each record was added (`records.created_at`, with `records_created_idx`), starting at 0 the day
+  before the first record — full history, no snapshots needed. The Traffic tab charts page views and plays from
+  `summarizeTraffic().chart` (the report's 30 days). Both degrade to a setup message until their migration is applied.
+  Growth checks: `node tests/growth.mjs`.
 - Tests: `npx tsx src/lib/test-analytics.ts` (rules, cleaning, summary) and `node tests/analytics.mjs` (the migration run
   on PGlite, a real PostgreSQL engine: anonymous limits, the label cap, environments, admin-only report). Install PGlite
   first as a temporary tool: `npm install --no-save @electric-sql/pglite@0.6.3`.

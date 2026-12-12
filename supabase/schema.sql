@@ -56,6 +56,7 @@ create index records_styles_idx    on public.records using gin (styles);
 create index records_themes_idx    on public.records using gin (themes);
 create index records_discogs_idx   on public.records (discogs_release_id);
 create index records_mbid_idx      on public.records (musicbrainz_recording_id);
+create index records_created_idx   on public.records (created_at);
 
 create table public.favorites (
   user_id    uuid not null references auth.users(id) on delete cascade,
@@ -230,3 +231,7 @@ revoke truncate, references, trigger on public.play_history from authenticated;
 -- Pending 20261212_analytics (full definition in migrations/20261212_analytics.sql).
 -- public.analytics_daily holds anonymous daily counts (no visitor ids, no IP addresses): RLS on, no grants.
 -- record_events() is the public counting function; analytics_report() is admin-only and checks public.is_admin().
+
+-- Pending 20261212_catalogue_growth (full definition in migrations/20261212_catalogue_growth.sql).
+-- records_created_idx on records(created_at). catalogue_growth() is admin-only and returns daily running totals
+-- from records.created_at, starting at 0 the day before the first record.
