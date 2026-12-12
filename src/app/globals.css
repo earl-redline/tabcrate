@@ -159,6 +159,27 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .ic.h { color: var(--heart); }
 .empty-list { background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 28px; text-align: center; color: var(--quiet); }
 
+/* Notice above "Up next" (which preset is applied, or "nothing matched" with a way back) */
+.list-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.list-notice .btn { min-height: 36px; padding: 6px 12px; }
+
+/* History: "Clear history" asks first */
+.confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--quiet); }
+.confirm .btn { min-height: 36px; padding: 6px 12px; }
+.btn.danger { border-color: var(--exclude); color: var(--exclude); }
+
+/* "More like this" menu on the playing record */
+.more-menu { position: relative; display: inline-block; margin-top: 10px; }
+.more-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-menu[open] summary { border-color: var(--quiet); }
+.more-list { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(320px, 80vw); background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px #0008; }
+.more-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; font-weight: 600; color: var(--ink); }
+.more-list button:hover:not(:disabled) { background: var(--panel2); }
+.more-list button:disabled { opacity: 0.45; cursor: not-allowed; }
+.more-list small { display: block; font-weight: 400; color: var(--quiet); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-list .note { padding: 6px 10px 4px; margin: 0; }
+
 /* Footer + credits */
 .site-footer { border-top: 1px solid var(--line); padding: 18px max(3vw, 16px); font-size: 13px; color: var(--quiet); display: flex; gap: 16px; flex-wrap: wrap; }
 .credits { max-width: 720px; margin: 0 auto; padding: 40px 20px 60px; }

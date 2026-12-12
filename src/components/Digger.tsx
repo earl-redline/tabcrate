@@ -1,20 +1,28 @@
 "use client";
 
-// The digging page: holds the state (section, filters, current record, queue, favorites)
+// The digging page: holds the state (section, filters, current record, queue, favorites, history)
 // and wires the pieces together. Records come from /api/dig, a page at a time.
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FETCH_SIZE, QUEUE_SIZE, SITE } from "@/config/site";
-import { emptyFilters } from "@/lib/query";
+import { emptyFilters, presetFor, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
 import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
 import FilterRail from "./FilterRail";
 import Header from "./Header";
 import NowPlaying from "./NowPlaying";
-import QueueList from "./QueueList";
+import QueueList, { type ListView } from "./QueueList";
 
 const FAVORITES_KEY = "tabcrate-favorites"; // old browser-only favorites, moved to the account on first visit
+const HISTORY_SIZE = 500; // the database keeps the same number (play_history_trim)
+
+const PRESET_NAMES: Record<PresetId, string> = { artist: "More from this artist", label: "More from this label", like: "More like this" };
+
+interface Notice {
+  text: string;
+  action?: { label: string; onClick: () => void };
+}
 
 interface Props {
   options: FilterOptions;
@@ -36,12 +44,19 @@ export default function Digger({ options, startupError }: Props) {
   const [current, setCurrent] = useState<DigRecord | null>(null);
   const [previous, setPrevious] = useState<DigRecord | null>(null); // one step of "Back"
 
-  const [view, setView] = useState<"queue" | "favorites">("queue");
+  const [view, setView] = useState<ListView>("queue");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [favoriteRecords, setFavoriteRecords] = useState<DigRecord[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [history, setHistory] = useState<DigRecord[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const requestId = useRef(0);
+  const currentRef = useRef<DigRecord | null>(null);
+  currentRef.current = current;
+  // Set by a "More like this" preset: when its first page arrives, dig from it (or say nothing matched).
+  const pendingPreset = useRef<{ name: string; skipped: string[]; undo: () => void } | null>(null);
 
   // Browser-only setup: a random shuffle seed, and favorites from the account
   // (moving any favorites saved in this browser before accounts existed).
@@ -103,11 +118,31 @@ export default function Digger({ options, startupError }: Props) {
       try {
         const page = await fetchPage(0);
         if (id !== requestId.current) return;
-        setQueue(page.items);
+        const now = currentRef.current;
+        const items = page.items.filter((r) => r.id !== now?.id); // don't queue the record that's playing
         setTotal(page.total);
         setNextOffset(page.items.length);
         setError(null);
+        const preset = pendingPreset.current;
+        pendingPreset.current = null;
+        if (preset && items.length) {
+          // Dig from the new queue: play its first record (Back returns to the one you were on).
+          setPrevious(now);
+          setCurrent(items[0]);
+          setQueue(items.slice(1));
+          const left = preset.skipped.length ? ` · left out (unknown on this record): ${preset.skipped.join(", ")}` : "";
+          setNotice({ text: `Filters set to “${preset.name}”${left}.`, action: { label: "↶ Previous filters", onClick: preset.undo } });
+        } else {
+          setQueue(items);
+          if (preset) {
+            setNotice({
+              text: `Nothing else matches “${preset.name}” for this record.`,
+              action: { label: "↶ Back to your previous filters", onClick: preset.undo },
+            });
+          }
+        }
       } catch (e) {
+        pendingPreset.current = null;
         if (id === requestId.current) setError((e as Error).message);
       } finally {
         if (id === requestId.current) setLoading(false);
@@ -176,10 +211,12 @@ export default function Digger({ options, startupError }: Props) {
   };
   const changeFilters = (f: FilterState) => {
     setFilters(f);
+    setNotice(null);
     resetQueue();
   };
   const changeSection = (s: SectionId) => {
     if (s === section) return;
+    setNotice(null);
     setSection(s);
     setCurrent(null);
     setPrevious(null);
@@ -189,6 +226,68 @@ export default function Digger({ options, startupError }: Props) {
     setSort(s);
     if (s === "random") setSeed(Math.random());
     resetQueue();
+  };
+
+  // History: clicking an entry plays it again without touching the filters or the queue.
+  const playFromHistory = (r: DigRecord) => {
+    if (r.id !== current?.id) setPrevious(current);
+    setCurrent(r);
+    if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // A record started playing: save it to History (the database merges a repeat and keeps the last 500).
+  const logPlay = useCallback((r: DigRecord) => {
+    setHistory((h) => (h[0]?.id === r.id ? h : [r, ...h].slice(0, HISTORY_SIZE)));
+    fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) }).catch(() => {
+      /* not saved this time; digging carries on */
+    });
+  }, []);
+
+  const clearHistory = async () => {
+    try {
+      const res = await fetch("/api/history", { method: "DELETE" });
+      if (!res.ok) throw new Error(String(res.status));
+      setHistory([]);
+      setHistoryError(null);
+    } catch {
+      setHistoryError("Couldn't clear your history. Try again in a moment.");
+    }
+  };
+
+  // Load History from the account each time the list is opened.
+  useEffect(() => {
+    if (view !== "history") return;
+    fetch("/api/history")
+      .then((r) => r.json())
+      .then((b) => {
+        if (!b.ok) throw new Error(b.error);
+        setHistory((b.items as { record: DigRecord }[]).map((e) => e.record));
+        setHistoryError(null);
+      })
+      .catch(() => setHistoryError("Couldn't load your history. Try again in a moment."));
+  }, [view]);
+
+  // "More from this artist / label" and "More like this": replace the filters with the preset (shown in the
+  // rail, so it can be tweaked or cleared), then dig from the new queue when it arrives.
+  const applyPreset = (r: DigRecord, id: PresetId) => {
+    const preset = presetFor(r, id);
+    if (!preset) return;
+    const before = { section, filters };
+    const undo = () => {
+      pendingPreset.current = null;
+      setNotice(null);
+      setSection(before.section);
+      setFilters(before.filters);
+      resetQueue();
+    };
+    const name = r.kind === "talk" && id === "artist" ? "More from this speaker" : PRESET_NAMES[id];
+    pendingPreset.current = { name, skipped: preset.skipped, undo };
+    setNotice({ text: `Digging “${name}”…` });
+    setSection(preset.section); // stays on the record that's playing (no reset like a section switch)
+    setFilters(preset.filters);
+    setView("queue");
+    resetQueue();
+    document.getElementById("list-top")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const toggleFavorite = async () => {
@@ -239,10 +338,16 @@ export default function Digger({ options, startupError }: Props) {
 
   const favSet = new Set(favorites);
   const noun = { music: "records", wild: "records and voice clips", talk: "voice records" }[section];
-  const shown = view === "favorites" ? favoriteRecords : queue.slice(0, QUEUE_SIZE);
+  const shown = view === "favorites" ? favoriteRecords : view === "history" ? history : queue.slice(0, QUEUE_SIZE);
   const countText =
     view === "favorites"
       ? `${favorites.length} saved · music and dialogue`
+      : view === "history"
+        ? historyError && history.length
+          ? historyError
+          : history.length
+          ? `${history.length} played · newest first · last ${HISTORY_SIZE} kept`
+          : ""
       : loading
         ? "Digging…"
         : total
@@ -251,6 +356,8 @@ export default function Digger({ options, startupError }: Props) {
   const emptyText =
     view === "favorites"
       ? "No favorites yet. Hit ♡ Favorite on a record to keep it here."
+      : view === "history"
+        ? historyError ?? "Nothing here yet. Records you play show up here, newest first."
       : error ??
         (loading
           ? "Digging…"
@@ -277,6 +384,8 @@ export default function Digger({ options, startupError }: Props) {
             onDig={dig}
             onBack={back}
             onToggleFavorite={toggleFavorite}
+            onStart={logPlay}
+            onPreset={applyPreset}
           />
           <QueueList
             view={view}
@@ -287,7 +396,9 @@ export default function Digger({ options, startupError }: Props) {
             favorites={favSet}
             sort={sort}
             onSort={changeSort}
-            onPick={pick}
+            onPick={view === "history" ? playFromHistory : pick}
+            onClearHistory={clearHistory}
+            notice={notice}
           />
         </main>
       </div>

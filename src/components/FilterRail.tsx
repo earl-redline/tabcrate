@@ -113,6 +113,20 @@ export default function FilterRail({ open, section, onSection, filters, onChange
       <p className="note">{note}</p>
       <p className="note">Click a bubble to include it. Click its − to leave it out.</p>
 
+      {/* Set by "More from this artist / speaker / label" on a record; click the bubble or "clear" to remove. */}
+      {filters.chips.artist.length > 0 && (
+        <>
+          {head(section === "talk" ? "Speaker" : "Artist", "artist")}
+          <div className="chips">{filters.chips.artist.map((v) => chip("artist", v))}</div>
+        </>
+      )}
+      {filters.chips.label.length > 0 && (
+        <>
+          {head("Label", "label")}
+          <div className="chips">{filters.chips.label.map((v) => chip("label", v))}</div>
+        </>
+      )}
+
       {section === "music" && (
         <>
           {head("Genre", "genre")}
@@ -174,6 +188,12 @@ export default function FilterRail({ open, section, onSection, filters, onChange
 
       {head("Era", "era")}
       <div className="chips">{options.eras.map((d) => chip("era", String(d), eraLabel(d)))}</div>
+      {head("Years", undefined, () => onChange({ ...filters, yearMin: "", yearMax: "" }))}
+      <div className="row">
+        <input className="num" type="number" inputMode="numeric" placeholder="From" aria-label="From year" value={filters.yearMin} onChange={(e) => onChange({ ...filters, yearMin: e.target.value })} />
+        <span>to</span>
+        <input className="num" type="number" inputMode="numeric" placeholder="To" aria-label="To year" value={filters.yearMax} onChange={(e) => onChange({ ...filters, yearMax: e.target.value })} />
+      </div>
       {head("Region", "region")}
       <div className="chips">{options.regions.map((r) => chip("region", r.name, r.name, r.n))}</div>
       {head("Pulled from", "source")}

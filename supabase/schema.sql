@@ -1,7 +1,8 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
 -- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
--- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in, add_bpm_key_suggestions.
+-- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in, add_bpm_key_suggestions,
+-- add_play_history.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -185,3 +186,34 @@ create table if not exists public.bpm_key_suggestions (
 -- Unique pending suggestion per (record, user); public.is_admin() (security definer, reads profiles.is_admin);
 -- RLS: insert own pending, read own (admin reads all), admin updates status; column grants limit what users write.
 -- Trigger apply_approved_suggestion(): on status -> approved, copies bpm / key onto records with source 'user'.
+
+-- Migration add_play_history: History list, every record a signed-in user starts playing.
+create table public.play_history (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  record_id  bigint not null references public.records(id) on delete cascade,
+  played_at  timestamptz not null default now()
+);
+create index play_history_user_time_idx on public.play_history (user_id, played_at desc, id desc);
+create index play_history_record_idx on public.play_history (record_id);
+alter table public.play_history enable row level security;
+create policy "own history: read" on public.play_history
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own history: add" on public.play_history
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own history: retime" on public.play_history
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own history: remove" on public.play_history
+  for delete to authenticated using ((select auth.uid()) = user_id);
+-- Users only send record_id; user_id and played_at always come from the defaults.
+grant select, delete on public.play_history to authenticated;
+grant insert (record_id) on public.play_history to authenticated;
+grant update (played_at) on public.play_history to authenticated;
+grant select, insert, update, delete on public.play_history to service_role;
+revoke all on public.play_history from anon;
+revoke truncate, references, trigger on public.play_history from authenticated;
+-- Triggers (security invoker, search_path ''; row rules apply):
+--   play_history_merge_repeat (before insert): same record as the user's latest entry -> move that entry's
+--     played_at to now and skip the insert, so a record playing twice in a row keeps one entry.
+--   play_history_trim (after insert): delete the user's entries beyond the newest 500.
+-- See the live definitions with: select pg_get_functiondef('public.play_history_merge_repeat'::regproc);
