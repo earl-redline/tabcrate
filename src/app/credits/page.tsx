@@ -18,6 +18,12 @@ export default function Credits() {
         to records through <a href="https://musicbrainz.org">MusicBrainz</a> (CC0). Measurements are automatic and can be off.
       </p>
 
+      <p>
+        We’re evaluating <a href="https://getsongbpm.com/">GetSongBPM</a> as an additional source for missing
+        tempos. Its BPM database is licensed under{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </p>
+
       <h2>Record information</h2>
       <p>
         Release details such as artist, label, year, genre and style come from{" "}
