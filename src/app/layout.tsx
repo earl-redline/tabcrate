@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   description: "Dig for samples: filter records by genre, key, BPM, era and more.",
   metadataBase: new URL(SITE.url),
   robots: robotsFor(true),
+  // Big image previews on X; the images themselves come from the opengraph-image files.
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
