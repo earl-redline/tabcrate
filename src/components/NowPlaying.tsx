@@ -7,6 +7,7 @@ import { camelotLabel, keyName } from "@/lib/music";
 import { reportLink } from "@/lib/report";
 import type { DigRecord, SampleLink } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
+import SuggestFix from "./SuggestFix";
 import Player from "./Player";
 import Turntable, { deckVars } from "./Turntable";
 
@@ -17,6 +18,15 @@ const SOURCE_NAMES: Record<string, string> = {
   user: "TabCrate users",
 };
 const sourceName = (s: string | null) => (s ? SOURCE_NAMES[s] ?? s : null);
+
+/** "AcousticBrainz measurement · automatic, can be off", or "suggested by TabCrate users, checked by us". */
+function sourceNote(bpmSource: string | null, keySource: string | null): string {
+  const measured = [...new Set([bpmSource, keySource].filter((s): s is string => !!s && s !== "user").map((s) => sourceName(s)))];
+  const parts = [];
+  if (measured.length) parts.push(`${measured.join(" & ")} measurement · automatic, can be off`);
+  if (bpmSource === "user" || keySource === "user") parts.push("suggested by TabCrate users, checked by us");
+  return parts.join(" · ");
+}
 
 const archiveLink = (r: DigRecord) => (r.archiveItem ? `https://archive.org/details/${encodeURIComponent(r.archiveItem)}` : null);
 
@@ -137,10 +147,9 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
           </div>
         )}
         {r.kind === "music" && (r.bpmSource || r.keySource) && (
-          <div className="stat-source">
-            {[...new Set([sourceName(r.bpmSource), sourceName(r.keySource)].filter(Boolean))].join(" & ")} measurement · automatic, can be off
-          </div>
+          <div className="stat-source">{sourceNote(r.bpmSource, r.keySource)}</div>
         )}
+        {r.kind === "music" && <SuggestFix key={r.id} record={r} />}
         <div className="btns">
           <button className="btn ghost" onClick={onBack} disabled={!canGoBack} title={canGoBack ? "Back to the last record" : "You can go back one record after digging"}>
             ⟲ Back
