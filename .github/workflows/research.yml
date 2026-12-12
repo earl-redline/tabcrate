@@ -4,6 +4,10 @@ on:
     - cron: '37 5 * * *'
   workflow_dispatch:
     inputs:
+      tempo:
+        type: boolean
+        description: GetSongBPM only via Tavily (read-only, max 100 Basic searches, overrides Pilot)
+        default: false
       discovery:
         type: boolean
         description: Only count result hosts (up to 100 free Basic searches, overrides Pilot)
@@ -21,8 +25,8 @@ concurrency:
 jobs:
   discovery:
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.discovery &&
-      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && (inputs.discovery || inputs.tempo) &&
+      (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/tavily-tempo-check' && inputs.tempo)) &&
       github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,15 +37,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Count search hosts only
+      - name: Read-only sample
         env:
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: python -u loader/discover_sources.py
+          TEMPO: ${{ inputs.tempo }}
+        run: |
+          if [[ "$TEMPO" == true ]]; then
+            python -u loader/tempo_pilot.py
+          else
+            python -u loader/discover_sources.py
+          fi
   research:
     if: >-
-      (inputs.discovery != true) &&
+      (inputs.discovery != true) && (inputs.tempo != true) &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.pilot && vars.TAVILY_PILOT == 'true') ||
        (!inputs.pilot && vars.TAVILY_QUEUE == 'true' && vars.RESEARCH_ENABLED == 'true' &&
