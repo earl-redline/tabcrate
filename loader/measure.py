@@ -1,10 +1,8 @@
 """Our own BPM + key measuring, for audio we're allowed to analyse: Internet Archive files only
 (public domain / CC0 / CC BY). NEVER YouTube or any other site's audio.
 
-For each Internet Archive music record not yet measured: ffmpeg streams ~60 seconds of the MP3 (from 0:30, or
-from the start for short files), we estimate tempo from the beat pattern and key from which notes are loudest,
-then save them with bpm_source / key_source = 'tabcrate'. Results we aren't confident about are left unknown.
-Every record tried is marked measured_at so it isn't tried again.
+Analyse only missing fields. Try a later excerpt when the first minute is inconclusive.
+measured_at tracks attempts, including unreadable files. Incomplete records can retry after a week.
 
 Needs numpy (installed by the workflow) and ffmpeg (on GitHub's runners). Pure measuring code, no extra libraries.
 """
@@ -14,7 +12,7 @@ from __future__ import annotations
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 SR = 22050
@@ -128,24 +126,61 @@ def key(y) -> tuple[int | None, str | None, float]:
     return best
 
 
-def measure(source: str) -> dict:
-    y = decode(source, 30, 60)
-    if y is None or y.size < SR * 15:
-        y = decode(source, 0, 60)
-    if y is None or y.size < SR * 10:
-        return {}
+def measure(row: dict) -> dict | None:
+    """None means no usable audio. An empty dict means no confident estimate."""
+    source = audio_url(row["archive_item"], row["archive_file"])
     out = {}
-    bpm, _ = tempo(y)
-    if bpm:
-        out.update(bpm=bpm, bpm_source="tabcrate")
-    root, mode, _ = key(y)
-    if root is not None:
-        out.update(key_root=root, key_mode=mode, key_source="tabcrate")
+    need_bpm = row["bpm"] is None
+    need_key = row["key_root"] is None
+    for start in (30, 90):
+        y = decode(source, start, 60)
+        if start == 30 and (y is None or y.size < SR * 15):
+            y = decode(source, 0, 60)
+            if y is None or y.size < SR * 10:
+                return None
+            short = True
+        else:
+            if y is None or y.size < SR * 10:
+                break
+            short = y.size < SR * 59
+        if need_bpm:
+            bpm, _ = tempo(y)
+            if bpm is not None:
+                out.update(bpm=bpm, bpm_source="tabcrate")
+                need_bpm = False
+        if need_key:
+            root, mode, _ = key(y)
+            if root is not None:
+                out.update(key_root=root, key_mode=mode, key_source="tabcrate")
+                need_key = False
+        if short or (not need_bpm and not need_key):
+            break
     return out
 
 
 def audio_url(item: str, file: str) -> str:
     return f"https://archive.org/download/{quote(item)}/{'/'.join(quote(p) for p in file.split('/'))}"
+
+
+def batches(db, dry_run):
+    query = ("select=id,archive_item,archive_file,bpm,key_root&source=eq.Internet%20Archive"
+             "&kind=eq.music&archive_item=not.is.null&archive_file=not.is.null"
+             "&or=(bpm.is.null,key_root.is.null)")
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    # Bound retries to one batch per run. Alternate waves so a backlog cannot starve either queue.
+    retries = db.select(f"{query}&measured_at=lt.{cutoff}&order=measured_at.asc,id.asc&limit={BATCH}")
+    last_id = 0
+    while True:
+        fresh = db.select(f"{query}&measured_at=is.null&id=gt.{last_id}&order=id.asc&limit={BATCH}")
+        for offset in range(0, BATCH, WORKERS):
+            for retry, queue in ((False, fresh), (True, retries)):
+                rows = queue[offset:offset + WORKERS]
+                if rows:
+                    yield retry, rows
+        if dry_run or len(fresh) < BATCH:
+            return
+        retries = []
+        last_id = int(fresh[-1]["id"])
 
 
 def run(db, budget_minutes: float, dry_run: bool) -> int:
@@ -154,31 +189,25 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
     except ImportError:
         print("Measure: numpy isn't installed, skipping.")
         return 0
-    deadline = time.time() + budget_minutes * 60
-    tried = bpm_found = key_found = 0
+    deadline = time.monotonic() + budget_minutes * 60
+    tried = retried = unreadable = bpm_found = key_found = 0
     with ThreadPoolExecutor(WORKERS) as pool:
-        while time.time() < deadline:
-            rows = db.select("select=id,archive_item,archive_file,bpm,key_root&source=eq.Internet%20Archive"
-                             "&kind=eq.music&measured_at=is.null&archive_item=not.is.null"
-                             f"&order=id.asc&limit={BATCH}")
-            if not rows:
+        for retry, rows in batches(db, dry_run):
+            if time.monotonic() >= deadline:
                 break
-            results = list(pool.map(lambda r: measure(audio_url(r["archive_item"], r["archive_file"])), rows))
-            now = datetime.now(timezone.utc).isoformat()
-            for r, found in zip(rows, results):
-                fields = {"measured_at": now}
-                if "bpm" in found and r.get("bpm") is None:
-                    fields.update(bpm=found["bpm"], bpm_source="tabcrate")
-                    bpm_found += 1
-                if "key_root" in found and r.get("key_root") is None:
-                    fields.update(key_root=found["key_root"], key_mode=found["key_mode"], key_source="tabcrate")
-                    key_found += 1
+            for row, found in zip(rows, pool.map(measure, rows)):
                 tried += 1
+                retried += int(retry)
+                unreadable += int(found is None)
                 if dry_run:
-                    print(f"  {r['archive_item']}/{r['archive_file']}: {found or 'no confident result'}")
+                    print(f"  {row['archive_item']}/{row['archive_file']}: "
+                          f"{'unreadable' if found is None else found or 'no confident result'}")
                 else:
-                    db.update_record(r["id"], fields)
-            if dry_run:
-                break
-    print(f"Measure: done. Tried {tried} Internet Archive tracks: BPM for {bpm_found}, key for {key_found}.")
+                    fields = dict(found or {}, measured_at=datetime.now(timezone.utc).isoformat())
+                    if not db.save_measurement(row["id"], fields):
+                        continue
+                bpm_found += int("bpm" in (found or {}))
+                key_found += int("key_root" in (found or {}))
+    print(f"Measure: tried {tried} Internet Archive tracks ({retried} retries, {unreadable} unreadable). "
+          f"BPM for {bpm_found}, key for {key_found}.")
     return 0
