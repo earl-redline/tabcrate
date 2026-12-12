@@ -200,3 +200,33 @@ export async function recordEvents(env: string, events: TrackEvent[]): Promise<v
     cache: "no-store",
   } as RequestInit);
 }
+
+/** Filters for the /public-domain crate (all optional). */
+export interface PublicDomainQuery {
+  kind: "music" | "talk" | "all";
+  license: "all" | "pd" | "cc0";
+  /** A decade, e.g. 1920. */
+  era: number | null;
+  /** Only records dated 1926 or earlier (the year of a record can be wrong: it comes from the uploader). */
+  upTo1926: boolean;
+  page: number;
+  perPage: number;
+}
+
+/**
+ * Records whose source licence is public domain (Public Domain Mark) or CC0, newest added first.
+ * Cached for 10 minutes: the crate only grows nightly.
+ */
+export async function fetchPublicDomain(q: PublicDomainQuery): Promise<{ total: number; items: DigRecord[] }> {
+  const params: [string, string][] = [["select", COLUMNS]];
+  if (q.license === "pd") params.push(["license_url", "ilike.*publicdomain/mark*"]);
+  else if (q.license === "cc0") params.push(["license_url", "ilike.*publicdomain/zero*"]);
+  else params.push(["license_url", "ilike.*publicdomain/*"]);
+  if (q.kind !== "all") params.push(["kind", `eq.${q.kind}`]);
+  if (q.era != null) params.push(["and", `(year.gte.${q.era},year.lte.${q.era + 9})`]);
+  if (q.upTo1926) params.push(["year", "lte.1926"], ["year", "gt.0"]);
+  params.push(["order", "created_at.desc,id.desc"], ["offset", String((q.page - 1) * q.perPage)], ["limit", String(q.perPage)]);
+  const { data, total } = await rest("records", params, { count: true, next: { revalidate: 600 } } as RequestInit & { count: boolean });
+  return { total: total ?? 0, items: await hydrate(data as Row[]) };
+}
+

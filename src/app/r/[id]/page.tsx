@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     description,
     alternates: { canonical: `/r/${r.id}` },
     robots: robotsFor(Boolean(r.youtubeId || r.audioUrl)),
-    openGraph: { title: `${r.artist} – ${r.title}`, description, type: "music.song", url: `/r/${r.id}` },
+    openGraph: { title: `${r.artist} – ${r.title}`, description, type: "music.song", url: `/r/${r.id}`, siteName: "TabCrate Dig" },
   };
 }
 
