@@ -147,7 +147,61 @@ class Fake:
         return self.fixtures.get(query, [])
 
 
+class Tavily:
+    """One Basic credit per uncached search. Never enable automatic upgrades."""
+
+    def __init__(self, key, sources):
+        self.key = key
+        self.hosts = sorted(sources)
+        self.remaining = 0
+        self.cache_prefix = "tavily-basic-v1:" + json.dumps(self.hosts) + ":"
+
+    def request(self, endpoint, body=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request("https://api.tavily.com/" + endpoint, data,
+                                     {"Content-Type": "application/json"})
+        req.add_unredirected_header("Authorization", "Bearer " + self.key)
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read(1_000_000))
+
+    def check_budget(self):
+        self.remaining = 0
+        usage = self.request("usage")
+        account, key = usage["account"], usage["key"]
+        used, limit = account["plan_usage"], account["plan_limit"]
+        key_used, key_limit = key["usage"], key.get("limit")
+        if (str(account["current_plan"]).casefold() not in {"researcher", "free"}
+                or any(type(n) is not int or n < 0 for n in (used, limit, key_used))
+                or not 0 < limit <= 1000
+                or account["paygo_usage"] != 0 or account["paygo_limit"] not in (0, None)
+                or (key_limit is not None and (type(key_limit) is not int or key_limit < 0))):
+            raise SystemExit("Cannot verify free Tavily allowance. Check plan and billing settings.")
+        # Count other keys too. Keep a buffer below the free plan's 1,000 credits.
+        available = min(900, limit) - max(used, key_used)
+        if key_limit is not None:
+            available = min(available, key_limit - key_used)
+        self.remaining = max(0, available)
+
+    def search(self, query):
+        if self.remaining <= 0:
+            raise Paused
+        self.remaining -= 1
+        data = self.request("search", dict(
+            query=query, search_depth="basic", auto_parameters=False, max_results=5,
+            include_answer=False, include_raw_content=False, include_domains=self.hosts,
+            include_domains_mode="restrict"))
+        hits = data["results"]
+        if not isinstance(hits, list):
+            raise ValueError("Invalid Tavily results")
+        return [dict(name=h["title"], url=h["url"], snippet=h["content"][:600])
+                for h in hits[:5] if isinstance(h, dict)
+                and all(isinstance(h.get(k), str) for k in ("title", "url", "content"))
+                and urlsplit(h["url"]).hostname in self.hosts]
+
+
 class LangSearch:
+    cache_prefix = "langsearch-v1:"
+
     def __init__(self, key):
         self.key = key
 
@@ -164,9 +218,9 @@ class LangSearch:
         return hits[:5]
 
 
-def investigate(row, fields, provider: SearchProvider, sources, aliases):
+def investigate(row, fields, provider: SearchProvider, sources, aliases, max_queries=4):
     items = []
-    for q in queries(row, aliases):
+    for q in queries(row, aliases)[:max_queries]:
         for hit in provider.search(q):
             items.extend(evidence(row,hit,sources,aliases))
         if all(assess(items,f)["status"] in ("high","conflicting") for f in fields):
@@ -184,7 +238,9 @@ class Metered:
         self.lease, self.ceiling = lease, ceiling
 
     def search(self, query):
-        digest = hashlib.sha256(("langsearch-v1:"+query).encode()).hexdigest()
+        digest = hashlib.sha256((getattr(self.provider, "cache_prefix", "fake:") + query).encode()).hexdigest()
+        if isinstance(self.provider, Tavily) and not self.provider.remaining:
+            raise Paused
         ticket = self.rpc("reserve", dict(token=self.lease, digest=digest, ceiling=self.ceiling))
         if ticket is None:
             raise Paused
@@ -201,25 +257,37 @@ class Metered:
 
 def main():
     cli = argparse.ArgumentParser()
-    cli.add_argument("--provider", choices=["fake","none","langsearch"],default="fake")
+    cli.add_argument("--provider", choices=["fake","none","langsearch","tavily"],default="fake")
     cli.add_argument("--pilot", action="store_true")
     cli.add_argument("--review-file", help="New local JSONL file for a private pilot audit")
     args = cli.parse_args()
-    if args.provider!="langsearch":
+    if args.provider in ("fake", "none"):
         print("Offline. Use unittest for fixtures. No catalogue access.")
         return
     env = os.environ
     if env.get("RESEARCH_ENABLED")!="true":
         raise SystemExit("Research disabled")
-    sources = json.loads(env["RESEARCH_SOURCES"])
+    sources = json.loads(env.get("RESEARCH_SOURCES") or "{}")
     if (not isinstance(sources,dict) or not sources or
             not all(isinstance(v,str) and v.strip() for v in sources.values())):
         raise SystemExit("Set permitted evidence hosts and publishers")
     aliases = {norm(k):v for k,v in json.loads(env.get("RESEARCH_ALIASES") or "{}").items()}
     ceiling = int(env.get("RESEARCH_MAX_SEARCHES") or "0")
-    if ceiling<=0 or not env.get("LANGSEARCH_API_KEY") or env.get("RESEARCH_FREE_ONLY")!="true":
+    key = env.get(args.provider.upper() + "_API_KEY")
+    if ceiling<=0 or not key or env.get("RESEARCH_FREE_ONLY")!="true":
         raise SystemExit("No free search allowance or API key")
-    provider = LangSearch(env["LANGSEARCH_API_KEY"])
+    if args.provider == "tavily":
+        provider = Tavily(key, sources)
+        try:
+            provider.check_budget()
+        except Exception as exc:
+            raise SystemExit("Tavily usage check failed: " + type(exc).__name__) from None
+        if not provider.remaining:
+            print("Tavily monthly budget exhausted. No searches.")
+            return
+        ceiling = min(ceiling, 100 if args.pilot else 30)
+    else:
+        provider = LangSearch(key)
     db = Supabase(env["SUPABASE_URL"],env["SUPABASE_SECRET_KEY"])
     if args.pilot:
         from collections import Counter
@@ -228,15 +296,25 @@ def main():
             def search(self, query):
                 if query not in cache:
                     if len(cache)>=ceiling:
-                        raise RuntimeError("pilot request cap reached")
+                        raise Paused
                     time.sleep(1.1)
-                    cache[query] = provider.search(query)
+                    try:
+                        cache[query] = provider.search(query)
+                    except Paused:
+                        raise
+                    except Exception as exc:
+                        raise SystemExit("Pilot search failed: " + type(exc).__name__) from None
                 return cache[query]
         audit = []
         for r in db.select("select=id,title,artist,release_title,year,musicbrainz_recording_id,discogs_release_id,key_root"
                            "&kind=eq.music&bpm=is.null&order=dig_order.asc,id.asc&limit=100"):
             fields = ["bpm","key"] if r["key_root"] is None else ["bpm"]
-            result = investigate(r,fields,Pilot(),sources,aliases)
+            try:
+                result = investigate(r, fields, Pilot(), sources, aliases,
+                                     max_queries=1 if args.provider == "tavily" else 4)
+            except Paused:
+                print("Pilot stopped at search limit. Reporting completed tracks only.")
+                break
             audit.append(dict(record_id=r["id"], result=result))
             for field in fields:
                 counts[field+" "+result[field]["status"]] += 1
@@ -244,7 +322,7 @@ def main():
             with open(args.review_file,"x", encoding="utf-8") as f:
                 for entry in audit:
                     print(json.dumps(entry),file=f)
-        print("Read-only pilot",dict(counts),"queries",len(cache))
+        print("Read-only pilot tracks",len(audit),dict(counts),"queries",len(cache))
         return
 
     def rpc(action, payload):
@@ -252,6 +330,8 @@ def main():
     rpc("scan",{})
     start = time.monotonic()
     while time.monotonic()-start < 2400:
+        if isinstance(provider, Tavily) and not provider.remaining:
+            break
         token = str(uuid.uuid4())
         job = rpc("claim",{"token":token,"ceiling":ceiling})
         if not job:

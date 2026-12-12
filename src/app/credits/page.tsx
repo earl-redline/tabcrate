@@ -24,6 +24,11 @@ export default function Credits() {
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       </p>
 
+      <p>
+        Our optional research tool uses <a href="https://www.tavily.com/">Tavily</a> to find published
+        tempo and key information for manual review.
+      </p>
+
       <h2>Record information</h2>
       <p>
         Release details such as artist, label, year, genre and style come from{" "}

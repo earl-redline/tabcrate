@@ -83,3 +83,75 @@ class Research(unittest.TestCase):
             self.assertEqual(len(audit.read_text().splitlines()),100)
             self.assertEqual(provider.return_value.search.call_count,1)
             self.assertEqual(len(db.return_value.method_calls),1)
+
+
+class TavilyTests(unittest.TestCase):
+    def usage(self, used=0, **changes):
+        account = dict(current_plan="Researcher", plan_limit=1000, plan_usage=used,
+                       paygo_usage=0, paygo_limit=0)
+        account.update(changes)
+        return dict(account=account, key=dict(usage=0, limit=None))
+
+    def response(self, data):
+        return io.BytesIO(json.dumps(data).encode())
+
+    @patch("research.urllib.request.urlopen")
+    def test_basic_search_with_last_credit(self, request):
+        result = dict(title="Beyoncé — Test", url="https://a.example/song", content="90 BPM")
+        request.side_effect = [self.response(self.usage(899)), self.response(dict(
+            results=[result, dict(result, url="https://other.example/song")]))]
+        client = r.Tavily("fixture", sites)
+        client.check_budget()
+        self.assertEqual(check(client.search("test"))["value"], "90.0")
+        with self.assertRaises(r.Paused):
+            client.search("another")
+        usage, search = [c.args[0] for c in request.call_args_list]
+        self.assertEqual(usage.full_url, "https://api.tavily.com/usage")
+        self.assertEqual(search.full_url, "https://api.tavily.com/search")
+        self.assertEqual(search.get_header("Authorization"), "Bearer fixture")
+        body = json.loads(search.data)
+        self.assertEqual(body["include_domains"], sorted(sites))
+        self.assertFalse(body["auto_parameters"] or body["include_answer"] or body["include_raw_content"])
+        self.assertEqual(body["search_depth"], "basic")
+        self.assertNotIn("fixture", search.data.decode())
+
+    def test_fail_closed(self):
+        client = r.Tavily("fixture", sites)
+        for changes in [dict(current_plan="Bootstrap"), dict(paygo_usage=1),
+                        dict(paygo_limit=10), dict(plan_usage=-1), dict(plan_limit=2000)]:
+            with patch.object(client, "request", return_value=self.usage(**changes)):
+                with self.assertRaises(SystemExit):
+                    client.check_budget()
+                with self.assertRaises(r.Paused):
+                    client.search("blocked")
+        data = self.usage()
+        data["key"] = dict(usage=99, limit=100)
+        with patch.object(client, "request", return_value=data):
+            client.check_budget()
+            self.assertEqual(client.remaining, 1)
+
+    @patch("research.time.sleep")
+    @patch("research.Supabase")
+    @patch("research.urllib.request.urlopen")
+    def test_pilot(self, request, db, sleep):
+        import os
+        from contextlib import redirect_stdout
+        env = dict(RESEARCH_SOURCES=json.dumps(sites), RESEARCH_ENABLED="true",
+                   RESEARCH_FREE_ONLY="true", RESEARCH_MAX_SEARCHES="500",
+                   TAVILY_API_KEY="fixture", SUPABASE_URL="fixture", SUPABASE_SECRET_KEY="fixture")
+        db.return_value.select.return_value = [dict(row, title=f"Song {i}", id=i, key_root=None)
+                                                for i in range(100)]
+        for used, expected in [(900, 0), (898, 2), (0, 100)]:
+            request.reset_mock()
+            db.reset_mock()
+            request.side_effect = [self.response(self.usage(used))] + [
+                self.response(dict(results=[])) for _ in range(expected)]
+            out = io.StringIO()
+            with patch.dict(os.environ, env, clear=True), redirect_stdout(out), patch(
+                    "sys.argv", ["research", "--provider", "tavily", "--pilot"]):
+                r.main()
+            self.assertEqual(request.call_count, expected + 1)
+            self.assertEqual([c[0] for c in db.return_value.method_calls], ["select"] if expected else [])
+            if expected:
+                self.assertIn(f"pilot tracks {expected} ", out.getvalue())
+                self.assertNotIn("Song", out.getvalue())
