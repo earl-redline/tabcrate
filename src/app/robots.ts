@@ -1,8 +1,17 @@
 import type { MetadataRoute } from "next";
+import { LIVE_SITE, absoluteUrl } from "@/lib/seo";
 
-// Keep the whole site out of search engines for now (owner's decision, Dec 12).
+// Only the live site is open to search engines. Preview builds are closed entirely.
+export const dynamic = "force-dynamic";
+
 export default function robots(): MetadataRoute.Robots {
+  if (!LIVE_SITE) return { rules: { userAgent: "*", disallow: "/" } };
   return {
-    rules: { userAgent: "*", disallow: "/" },
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/account", "/admin", "/api/", "/auth/", "/login", "/signup", "/forgot"],
+    },
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }

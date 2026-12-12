@@ -164,6 +164,27 @@ export async function fetchByIds(ids: string[]): Promise<DigRecord[]> {
   return hydrate(data as Row[]);
 }
 
+/** Ids of records that have something to play (YouTube or Internet Archive audio), for the sitemap. */
+export async function fetchPlayableRecordIds(): Promise<string[]> {
+  if (!dbConfigured()) return [];
+  const pageSize = 1000;
+  const ids: string[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const { data } = await rest("records", [
+      ["select", "id,youtube_id,archive_item,archive_file"],
+      ["order", "id.asc"],
+      ["offset", String(offset)],
+      ["limit", String(pageSize)],
+    ], { cache: "no-store" });
+    const rows = data as Pick<Row, "id" | "youtube_id" | "archive_item" | "archive_file">[];
+    for (const r of rows) {
+      if (r.youtube_id || (r.archive_item && r.archive_file)) ids.push(String(r.id));
+    }
+    if (rows.length < pageSize) break;
+  }
+  return ids;
+}
+
 export async function fetchFilterOptions(): Promise<FilterOptions> {
   const { data } = await rest("rpc/filter_options", [], { method: "POST", body: "{}", headers: { "Content-Type": "application/json" }, next: { revalidate: 600 } } as RequestInit);
   return data as FilterOptions;

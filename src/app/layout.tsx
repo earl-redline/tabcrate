@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, Permanent_Marker } from "next/font/google";
+import { SITE } from "@/config/site";
+import { robotsFor } from "@/lib/seo";
 import "./globals.css";
 
 const marker = Permanent_Marker({ weight: "400", subsets: ["latin"], variable: "--font-permanent-marker" });
@@ -8,8 +10,8 @@ const archivo = Archivo({ subsets: ["latin"], weight: ["400", "600", "800"], var
 export const metadata: Metadata = {
   title: { default: "TabCrate Dig", template: "%s · TabCrate Dig" },
   description: "Dig for samples: filter records by genre, key, BPM, era and more.",
-  // The site is public but kept out of search engines for now (owner's decision, Dec 12).
-  robots: { index: false, follow: false },
+  metadataBase: new URL(SITE.url),
+  robots: robotsFor(true),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -9,6 +9,7 @@ import ClearancePanel from "@/components/ClearancePanel";
 import { dbConfigured, fetchByIds } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
 import { availablePresets, presetFor, type PresetId } from "@/lib/query";
+import { absoluteUrl, robotsFor } from "@/lib/seo";
 import { sourceNote } from "@/lib/sources";
 import type { DigRecord, SampleLink } from "@/lib/types";
 import { digStateToQuery } from "@/lib/urlState";
@@ -30,12 +31,27 @@ async function getRecord(id: string): Promise<DigRecord | null> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const r = await getRecord(id);
-  if (!r) return { title: "Record not found" };
-  const description = `${r.artist} – ${r.title}${r.year ? ` (${r.year})` : ""}${r.genre ? ` · ${r.genre}` : ""}. Dig it on TabCrate.`;
+  if (!r) return { title: "Record not found", robots: robotsFor(false) };
+  const facts = [r.year ? String(r.year) : null, r.genre || null, r.bpm != null ? `${r.bpm} BPM` : null, keyName(r.key)];
+  const description = `${r.artist} – ${r.title}. ${facts.filter(Boolean).join(" · ")}. Listen, see its samples and clearance contacts on TabCrate Dig.`;
   return {
     title: `${r.artist} – ${r.title}`,
     description,
-    openGraph: { title: `${r.artist} – ${r.title}`, description, type: "music.song" },
+    alternates: { canonical: `/r/${r.id}` },
+    robots: robotsFor(Boolean(r.youtubeId || r.audioUrl)),
+    openGraph: { title: `${r.artist} – ${r.title}`, description, type: "music.song", url: `/r/${r.id}` },
+  };
+}
+
+function structuredData(r: DigRecord) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "MusicRecording",
+    name: r.title,
+    byArtist: { "@type": "MusicGroup", name: r.artist },
+    url: absoluteUrl(`/r/${r.id}`),
+    ...(r.year > 0 ? { datePublished: String(r.year) } : {}),
+    ...(r.genre ? { genre: r.genre } : {}),
   };
 }
 
@@ -92,6 +108,10 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(r)).replace(/</g, "\\u003c") }}
+      />
       <header className="site-header">
         <Link href="/" className="logo">Tab<span>Crate</span></Link>
         <div className="tag">Dig smarter: stack every filter, or use one</div>

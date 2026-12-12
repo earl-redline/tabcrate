@@ -50,8 +50,19 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
   `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`, `LoginPrompt` (the closable first-visit
   log-in offer).
-- `src/app/r/[id]/page.tsx`: public page for one record (what shared links open). `src/app/robots.ts` keeps the
-  whole site out of search engines.
+- `src/app/r/[id]/page.tsx`: public page for one record (what shared links open).
+- **Search** (`src/lib/seo.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`): only the live production site
+  (`VERCEL_ENV === "production"`) is indexed; preview builds and local dev are closed (`noindex` plus a
+  disallow-all robots.txt). `robots.ts` allows the site and points to `/sitemap.xml`, and blocks account, admin,
+  API and login paths. `sitemap.ts` lists `/`, `/credits`, `/privacy` and every record page that has something to
+  play (YouTube or Internet Archive audio), rebuilt hourly from `fetchPlayableRecordIds()` in `db.ts`. The
+  public address is `SITE.url` in `site.ts`; change it with the domain.
+  - Record pages (`/r/[id]`): title, description (year, genre, BPM, key), a canonical link, and `MusicRecording`
+    structured data. Records with no player are `noindex`, so thin pages don't rank.
+  - Home page: indexed only without filters. A dig with filters (`?genre=...`) is `noindex` with the canonical set
+    to `/`, so shuffled and filtered URLs don't pile up as duplicates.
+  - The sitemap has one file with up to 50,000 links. Before the crate passes about 45,000 playable records,
+    split it with `generateSitemaps` in `sitemap.ts`.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
@@ -178,8 +189,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   dropped. "Share this dig" copies the link; opening it restores the same dig and order.
 - **Record pages** (Dec 12): `/r/[id]` is a public page per record (player, BPM/key and sources, clearance,
   samples, "more like this" links into the digger). No account needed; "Copy link" on the deck copies it.
-- **No search engines for now** (Dec 12): `robots: { index: false }` in the layout plus `src/app/robots.ts`
-  (disallow all). Flip both when the owner wants the site indexed.
+- **Search engines** (Dec 12, live from the search PR): the live site is indexed; preview builds are not. See
+  "Where things live" → Search. Setup steps for Google Search Console and Bing Webmaster Tools (submit
+  `/sitemap.xml`) are in the owner's private notes.
 - Favorites button sits top right, next to Account (or Log in when signed out). Favorites are saved to the account.
 - Clearance: folded "Clearing this sample" panel that lists **who to contact**, with **✉ Email** buttons that open
   an email already addressed to that company (plus "Email all" per side), subject "Sample clearance: <title> – <artist>
