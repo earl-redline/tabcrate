@@ -96,7 +96,7 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
       <section className="deck" style={deckVars(null)} aria-live="polite">
         <Turntable record={null} />
         <div>
-          <div className="now">Nothing spinning yet</div>
+          <div className="now sticker">Nothing spinning yet</div>
           <div className="title">Set your filters, then dig.</div>
           <p className="tag">
             Filters stack: pick a genre, major or minor, a key and a BPM range together, or use any one alone. The
