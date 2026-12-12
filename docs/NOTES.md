@@ -79,6 +79,13 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   cookies; switched on in the Vercel dashboard). No custom events.
 - Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
   When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
+- **Crate pages** (PR #61): `/crates` + `/crates/[slug]`, defined in `src/config/crates.ts`: 24 keys (Camelot order,
+  exact key; "with keys that mix" link), BPM bands 60–180 (10 wide, exact range; "with half and double time" link) and
+  27 CURATED style + decade crates (edit `STYLE_CRATES`). Each page = intro by kind, count, a stable taste of 30 records
+  (`fetchDig` with a fixed seed per slug), "Dig this crate" (`digStateToQuery` with the crate's filters), related
+  crates, clearance note. Indexed only with `MIN_INDEXED` (12)+ records. Record pages list "In these crates"
+  (`cratesForRecord`). `/guides/clear-a-sample` and `/faq` (owner to review; not legal advice). Footer: Crates ·
+  Clearing guide · FAQ. All in the sitemap. Tests: `src/lib/test-crates.ts`.
 - **`/public-domain`** (`src/app/public-domain/page.tsx`, marketing PR 3): records whose source licence is Public
   Domain Mark or CC0 (`fetchPublicDomain` in `db.ts`), newest added first, 50 a page, server-rendered with link filters
   (Music/Dialogue/Both, licence, decade, "dated 1926 or earlier"); rows show the licence label as the source states it.
