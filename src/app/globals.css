@@ -2,8 +2,9 @@
    Colours live here as variables, so a re-theme is one place. */
 :root {
   color-scheme: dark;
-  --bg: #0d1117; /* page background: very dark navy (owner's pick, Dec 11) */
-  --panel: #2a2b2e;
+  --navy: #0d1117; /* owner's pick (Dec 11): page, panels and dark wells. The header keeps --deep. */
+  --bg: var(--navy);
+  --panel: var(--navy);
   --panel2: #303134;
   --deep: #1b1c1e;
   --line: #3c4043;
@@ -39,7 +40,7 @@ a { color: var(--mint); }
 .main { padding: 20px max(3vw, 16px) 48px; }
 
 /* Filter rail */
-.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 6px; }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; margin-bottom: 6px; }
 .seg button { border: 0; background: none; border-radius: 9px; padding: 9px 0; font-weight: 700; cursor: pointer; min-height: 40px; color: var(--quiet); }
 .seg button.on { background: var(--paint); color: var(--deep); }
 .note { font-size: 12px; color: var(--quiet); margin: 0 0 4px; }
@@ -84,7 +85,7 @@ a { color: var(--mint); }
 .src { font-size: 13px; color: var(--quiet); margin-bottom: 12px; }
 .src b { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--kc); }
 .stats { display: flex; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
-.stat { background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
+.stat { background: var(--navy); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; }
 .stat b { display: block; font-size: 24px; line-height: 1.1; }
 .stat span { font-size: 12px; color: var(--quiet); }
 .stat.unknown b { color: var(--quiet); }
@@ -103,7 +104,7 @@ a { color: var(--mint); }
 .minus:hover { color: var(--exclude); border-color: var(--quiet); }
 .chip.on + .minus { border-color: var(--include); }
 .minus.on { background: var(--exclude); border-color: var(--exclude); color: #fff; }
-.player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--deep); border: 1px solid var(--line); }
+.player { margin-top: 14px; border-radius: 10px; overflow: hidden; background: var(--navy); border: 1px solid var(--line); }
 .player iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
 .player.empty { display: flex; align-items: center; gap: 10px; border-style: dashed; padding: 10px 12px; font-size: 13px; color: var(--quiet); }
 .player-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12px; color: var(--quiet); }
@@ -125,7 +126,7 @@ a { color: var(--mint); }
 .sample-links li a:hover { text-decoration: underline; }
 .sample-links .by { color: var(--quiet); }
 .sample-links .note { grid-column: 1 / -1; margin: 4px 0 0; font-size: 11px; }
-.clear-box { margin-top: 12px; background: var(--deep); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
+.clear-box { margin-top: 12px; background: var(--navy); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 .clear-box summary { cursor: pointer; padding: 12px 0; font-weight: 600; list-style: none; }
 .clear-box summary::before { content: "+ "; color: var(--paint); }
 .clear-box[open] summary::before { content: "– "; }
@@ -173,7 +174,7 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .more-menu summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-weight: 700; font-size: 14px; }
 .more-menu summary::-webkit-details-marker { display: none; }
 .more-menu[open] summary { border-color: var(--quiet); }
-.more-list { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(320px, 80vw); background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px #0008; }
+.more-list { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: min(320px, 80vw); background: var(--navy); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px #0008; }
 .more-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; font-weight: 600; color: var(--ink); }
 .more-list button:hover:not(:disabled) { background: var(--panel2); }
 .more-list button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -214,7 +215,7 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .auth-card h1 { font-family: var(--font-marker); font-weight: 400; font-size: 26px; margin: 0 0 16px; }
 .auth-form { display: flex; flex-direction: column; gap: 14px; }
 .auth-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--quiet); }
-.auth-form input[type="email"], .auth-form input[type="password"] { background: var(--deep); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; color: var(--ink); font-size: 15px; }
+.auth-form input[type="email"], .auth-form input[type="password"] { background: var(--navy); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; color: var(--ink); font-size: 15px; }
 .auth-form input:focus { outline: none; border-color: var(--include); }
 .auth-form label.check { flex-direction: row; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 14px; cursor: pointer; }
 .auth-form label.check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--include); flex: none; }
@@ -234,7 +235,7 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .suggest-link:hover { color: var(--ink); }
 .suggest-form { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; padding: 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; max-width: 460px; }
 .suggest-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--quiet); }
-.suggest-form input, .suggest-form select { background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink); font-size: 14px; }
+.suggest-form input, .suggest-form select { background: var(--navy); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink); font-size: 14px; }
 .suggest-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
 .suggest-row label { flex: 1 1 140px; }
 .review-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
