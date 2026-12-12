@@ -206,4 +206,4 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - Secrets (Supabase keys, Discogs token, GetSongBPM key) go in Vercel environment variables and a local `.env.local`. Never commit them.
 
 ## Roadmap
-Kept in the private project notes (see "What this is").
+Kept in the owner's private project notes (see `CLAUDE.md`), not in this public repo.
