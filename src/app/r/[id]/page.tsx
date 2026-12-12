@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import ClearancePanel from "@/components/ClearancePanel";
+import { cratesForRecord } from "@/config/crates";
 import PageView from "@/components/PageView";
 import { dbConfigured, fetchByIds } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
@@ -207,6 +208,17 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
         )}
 
         <ClearancePanel record={r} />
+
+        {cratesForRecord(r).length > 0 && (
+          <div className="record-crates">
+            <h2>In these crates</h2>
+            <div className="chips">
+              {cratesForRecord(r).map((c) => (
+                <Link key={c.slug} href={`/crates/${c.slug}`} className="chip">{c.name}</Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         <p className="tag record-cta">
           <Link href="/">Open the crate</Link> to dig by genre, key, BPM, era and more.

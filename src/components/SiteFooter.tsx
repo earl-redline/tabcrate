@@ -16,6 +16,9 @@ export default async function SiteFooter() {
     <footer className="site-footer">
       <span>{total ? `TabCrate · ${total.toLocaleString()} records and growing` : SITE.name}</span>
       <nav className="footer-links" aria-label="Site information">
+        <Link href="/crates">Crates</Link>
+        <Link href="/guides/clear-a-sample">Clearing guide</Link>
+        <Link href="/faq">FAQ</Link>
         <Link href="/credits">Data credits</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
