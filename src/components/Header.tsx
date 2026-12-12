@@ -6,12 +6,13 @@ import { SITE } from "@/config/site";
 
 interface Props {
   favoriteCount: number;
+  signedIn: boolean;
   onFavorites: () => void;
   filtersOpen: boolean;
   onToggleFilters: () => void;
 }
 
-export default function Header({ favoriteCount, onFavorites, filtersOpen, onToggleFilters }: Props) {
+export default function Header({ favoriteCount, signedIn, onFavorites, filtersOpen, onToggleFilters }: Props) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   // Keep account-specific state out of the cached home page.
@@ -47,7 +48,11 @@ export default function Header({ favoriteCount, onFavorites, filtersOpen, onTogg
         <button className="btn ghost mobile-only" aria-expanded={filtersOpen} onClick={onToggleFilters}>Filters</button>
         <button className="btn ghost fav" onClick={onFavorites}>♥ Favorites {favoriteCount}</button>
         {isAdmin && <Link href="/admin" prefetch={false} className="btn ghost dashboard">Dashboard</Link>}
-        <Link href="/account" className="btn ghost" title="Your account">Account</Link>
+        {signedIn ? (
+          <Link href="/account" className="btn ghost" title="Your account">Account</Link>
+        ) : (
+          <Link href="/login" className="btn ghost" title="Log in or create an account">Log in</Link>
+        )}
       </div>
     </header>
   );

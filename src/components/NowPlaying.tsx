@@ -6,28 +6,12 @@ import { useRef, useState } from "react";
 import { camelotLabel, keyName } from "@/lib/music";
 import { availablePresets, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
+import { sourceNote } from "@/lib/sources";
 import type { DigRecord, SampleLink } from "@/lib/types";
 import ClearancePanel from "./ClearancePanel";
 import SuggestFix from "./SuggestFix";
 import Player from "./Player";
 import Turntable, { deckVars } from "./Turntable";
-
-const SOURCE_NAMES: Record<string, string> = {
-  acousticbrainz: "AcousticBrainz",
-  getsongbpm: "GetSongBPM",
-  tabcrate: "TabCrate",
-  user: "TabCrate users",
-};
-const sourceName = (s: string | null) => (s ? SOURCE_NAMES[s] ?? s : null);
-
-/** "AcousticBrainz measurement · automatic, can be off", or "suggested by TabCrate users, checked by us". */
-function sourceNote(bpmSource: string | null, keySource: string | null): string {
-  const measured = [...new Set([bpmSource, keySource].filter((s): s is string => !!s && s !== "user").map((s) => sourceName(s)))];
-  const parts = [];
-  if (measured.length) parts.push(`${measured.join(" & ")} measurement · automatic, can be off`);
-  if (bpmSource === "user" || keySource === "user") parts.push("suggested by TabCrate users, checked by us");
-  return parts.join(" · ");
-}
 
 const archiveLink = (r: DigRecord) => (r.archiveItem ? `https://archive.org/details/${encodeURIComponent(r.archiveItem)}` : null);
 
@@ -41,6 +25,10 @@ interface Props {
   record: DigRecord | null;
   isFavorite: boolean;
   canGoBack: boolean;
+  /** Whether there's an account (favorites and suggestions need one). */
+  signedIn: boolean;
+  /** Offer to log in when a signed-out visitor tries a personal feature. */
+  onNeedAccount: () => void;
   onDig: () => void;
   onBack: () => void;
   onToggleFavorite: () => void;
@@ -116,13 +104,14 @@ function SampleList({ label, items }: { label: string; items: SampleLink[] }) {
   );
 }
 
-export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, onBack, onToggleFavorite, onStart, onPreset }: Props) {
+export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn, onNeedAccount, onDig, onBack, onToggleFavorite, onStart, onPreset }: Props) {
   const [copyLabel, setCopyLabel] = useState("Copy link");
 
   async function copy() {
     if (!r) return;
     try {
-      await navigator.clipboard.writeText(youtubeLink(r));
+      // The TabCrate page for this record (it can be opened without an account).
+      await navigator.clipboard.writeText(`${window.location.origin}/r/${encodeURIComponent(r.id)}`);
       setCopyLabel("Copied ✓");
     } catch {
       setCopyLabel("Couldn't copy");
@@ -188,7 +177,13 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, onDig, on
         {r.kind === "music" && (r.bpmSource || r.keySource) && (
           <div className="stat-source">{sourceNote(r.bpmSource, r.keySource)}</div>
         )}
-        {r.kind === "music" && <SuggestFix key={r.id} record={r} />}
+        {r.kind === "music" && (signedIn ? (
+          <SuggestFix key={r.id} record={r} />
+        ) : (
+          <button type="button" className="suggest-link" onClick={onNeedAccount}>
+            ✎ Suggest a BPM/key correction
+          </button>
+        ))}
         <div className="btns">
           <button className="btn ghost" onClick={onBack} disabled={!canGoBack} title={canGoBack ? "Back to the last record" : "You can go back one record after digging"}>
             ⟲ Back
