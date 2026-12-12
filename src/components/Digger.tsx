@@ -419,6 +419,16 @@ export default function Digger({ options, startupError, initial }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [dig]);
 
+  // Esc closes the filter drawer on mobile.
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFiltersOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [filtersOpen]);
+
   // Favorites and History live in the account: offer to log in instead of opening an empty list.
   const changeView = (v: ListView) => {
     if ((v === "favorites" || v === "history") && !signedIn) {
@@ -472,7 +482,7 @@ export default function Digger({ options, startupError, initial }: Props) {
         onToggleFilters={() => setFiltersOpen((o) => !o)}
       />
       <div className="wrap">
-        <FilterRail open={filtersOpen} section={section} onSection={changeSection} filters={filters} onChange={changeFilters} options={options} />
+        <FilterRail open={filtersOpen} section={section} onSection={changeSection} filters={filters} onChange={changeFilters} options={options} onClose={() => setFiltersOpen(false)} />
         <main className="main">
           <NowPlaying
             record={current}
