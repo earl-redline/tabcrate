@@ -5,7 +5,7 @@ import { LIVE_SITE, absoluteUrl } from "@/lib/seo";
 // Google reads up to 50,000 links per sitemap file. /sitemap.xml is an index that points to
 // numbered files (/sitemap/0.xml, /sitemap/1.xml...), each holding this many records.
 const RECORDS_PER_SITEMAP = 40000;
-const MAIN_PAGES = ["/", "/credits", "/privacy", "/terms"];
+const MAIN_PAGES = ["/", "/public-domain", "/credits", "/privacy", "/terms"];
 
 // Rebuilt hourly from the database.
 export const revalidate = 3600;

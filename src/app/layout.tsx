@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   robots: robotsFor(true),
   // Big image previews on X; the images themselves come from the opengraph-image files.
   twitter: { card: "summary_large_image" },
+  // Discord and others show the site name above the card. Pages with their own openGraph repeat it.
+  openGraph: { siteName: "TabCrate Dig" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

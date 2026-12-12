@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { clearanceLink } from "@/lib/report";
 import type { DigRecord, RightsHolder } from "@/lib/types";
+import { licenseInfo } from "@/lib/licenses";
 
 const NA = <span className="na">Not available</span>;
 
@@ -65,17 +66,9 @@ function Side({ title, holders, record, extra }: { title: string; holders: Right
   );
 }
 
-/** Plain-words name for the licenses we accept from Internet Archive. */
-function licenseName(url: string): { name: string; credit: boolean } {
-  const u = url.toLowerCase();
-  if (u.includes("publicdomain/zero")) return { name: "CC0 (public domain dedication)", credit: false };
-  if (u.includes("publicdomain/mark")) return { name: "Public Domain Mark", credit: false };
-  const v = u.match(/licenses\/by\/(\d\.\d)/)?.[1];
-  return { name: `Creative Commons Attribution${v ? ` ${v}` : ""} (CC BY)`, credit: true };
-}
 
 function LicenseBox({ record }: { record: DigRecord }) {
-  const lic = licenseName(record.licenseUrl!);
+  const lic = licenseInfo(record.licenseUrl!);
   const page = record.archiveItem ? `https://archive.org/details/${record.archiveItem}` : null;
   const librivox = (record.archiveItem ?? "").toLowerCase().includes("librivox");
   const oldRecording = !librivox && record.year != null && record.year >= 1926 && record.year <= 1972;

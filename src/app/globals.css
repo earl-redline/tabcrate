@@ -161,6 +161,14 @@ select { background: var(--panel2); border: 1px solid var(--line); border-radius
 .ia { font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ic { font-size: 13px; color: var(--quiet); white-space: nowrap; text-align: right; }
 .ic.h { color: var(--heart); }
+/* /public-domain */
+.pd-page { max-width: 860px; }
+.pd-filters { display: grid; gap: 8px; margin: 22px 0 6px; }
+.pd-filters .chip { text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; }
+.pd-count { margin-top: 22px; }
+.pd-item { text-decoration: none; color: var(--ink); }
+.ic.lic { font-size: 12px; color: var(--mint); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.pd-pages { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 14px; color: var(--quiet); }
 .empty-list { background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 28px; text-align: center; color: var(--quiet); }
 
 /* Notice above "Up next" (which preset is applied, or "nothing matched" with a way back) */
