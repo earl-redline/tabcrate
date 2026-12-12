@@ -284,6 +284,16 @@ The SQL starts paused. The trigger queues new missing music fields even while pa
 making external calls. The first worker scan picks up existing gaps. The UI can be deployed
 before migration and displays an installation message in that case.
 
+### GetSongBPM via Tavily
+
+Select GetSongBPM only in Music research on main for an approved read-only pilot.
+This takes priority over both other options. It uses the discovery sample rules and free
+budget, with one artist/title BPM query per eligible unique track. No direct site access,
+GetSongBPM API key, key extraction, writes or automatic approvals. The matching rule
+requires a song URL and full title (artist) label. One publisher produces uncertain
+candidates only. Review the CC BY 4.0 tempo database attribution at https://getsongbpm.com/about
+and /credits before any publication. The queue remains separately gated.
+
 ### Optional source discovery before approving publishers
 
 Actions → Music research → Run workflow on main → select Only count result hosts. This manual

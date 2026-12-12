@@ -88,6 +88,30 @@ def evidence(row, hit, sources, aliases):
     if any(u.hostname == d or u.hostname.endswith("."+d) for d in
            ("youtube.com","youtu.be","deezer.com","tunebat.com")):
         return []
+    if u.hostname in ("getsongbpm.com", "www.getsongbpm.com"):
+        # Match the complete recording label including versions. Never parse numbers
+        # from the title or the similar-tempo recommendations as measurements.
+        if not re.fullmatch(r"/song/[^/]+/[a-zA-Z0-9]+/?", u.path):
+            return []
+        label = clean(hit.get("name"))
+        m = re.fullmatch(r"BPM for (.+) [-–—] GetSongBPM", label, re.I)
+        if not m or not norm(t) or not norm(a) or norm(a) in UNKNOWN:
+            return []
+        expected = [a, aliases.get(norm(a))]
+        if not any(artist and m[1].casefold() == f"{t} ({artist})".casefold() for artist in expected):
+            return []
+        snippet = (hit.get("snippet") or "")[:600]
+        snippet = re.split(r"(?i)similar tempo|similar songs|related songs|other songs|tracklist|top songs", snippet)[0]
+        if set(re.findall(VERSION, norm(snippet))) - set(re.findall(VERSION, norm(a+" "+t))):
+            return []
+        # Only the BPM database is licensed here. Retain a fact and its source URL.
+        facts = []
+        for match in re.finditer(r"(?i)(?<![.\d])\b(\d{2,3}(?:\.\d)?)\s*(?:bpm|beats per minute)\b", snippet):
+            tempo = float(match[1])
+            if 20 <= tempo <= 300:
+                facts.append(dict(field="bpm", value=str(tempo), url=url, publisher=publisher,
+                                  excerpt=f"{tempo:g} BPM", checked=datetime.now(timezone.utc).isoformat()))
+        return facts
     title = norm(hit.get("name"))
     artists = [norm(a), norm(aliases.get(norm(a)))]
     contains = lambda x: x and " "+x+" " in " "+title+" "
