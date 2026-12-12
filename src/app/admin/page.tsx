@@ -8,6 +8,18 @@ import { currentUser, userRest } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Music coverage · TabCrate Dig" };
 
+async function countDialogue(token: string): Promise<number | null> {
+  try {
+    const res = await userRest(token, "records?select=id&kind=eq.talk&limit=1", {
+      method: "HEAD", headers: { Prefer: "count=exact" }, signal: AbortSignal.timeout(5000),
+    });
+    const count = res.headers.get("content-range")?.match(/\/(\d+)$/);
+    return res.ok && count ? Number(count[1]) : null;
+  } catch {
+    return null;
+  }
+}
+
 // Only the owner's account (profiles.is_admin) can open this; everyone else goes back to digging.
 export default async function AdminPage() {
   const user = await currentUser();
@@ -15,6 +27,7 @@ export default async function AdminPage() {
   const res = await userRest(user.token, `profiles?select=is_admin&id=eq.${user.id}`);
   const rows = res.ok ? await res.json() : [];
   if (!rows[0]?.is_admin) redirect("/");
+  const dialogue = countDialogue(user.token);
   let report: Report | null = null;
   let setup = false;
   try {
@@ -34,10 +47,10 @@ export default async function AdminPage() {
         <a href="#review">Review suggestions ↓</a>
       </header>
       <div className="cr-head">
-        <h1>BPM &amp; key coverage</h1>
+        <h1>Catalogue overview</h1>
         <a href="/admin" className="btn ghost">↻ Refresh</a>
       </div>
-      {report ? <Coverage report={report} /> : (
+      {report ? <Coverage report={report} dialogue={await dialogue} /> : (
         <p className="auth-error" role="alert">
           {setup ? "To enable reporting, run supabase/migrations/20261212_music_coverage.sql in Supabase."
             : "Coverage is temporarily unavailable. Refresh to try again."}
