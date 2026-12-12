@@ -61,8 +61,10 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
     structured data. Records with no player are `noindex`, so thin pages don't rank.
   - Home page: indexed only without filters. A dig with filters (`?genre=...`) is `noindex` with the canonical set
     to `/`, so shuffled and filtered URLs don't pile up as duplicates.
-  - The sitemap has one file with up to 50,000 links. Before the crate passes about 45,000 playable records,
-    split it with `generateSitemaps` in `sitemap.ts`.
+  - The sitemap is split with `generateSitemaps` in `sitemap.ts`: `/sitemap/0.xml`, `/sitemap/1.xml`... of 40,000
+    records each (Google's limit is 50,000 per file). The first file also holds `/`, `/credits` and `/privacy`.
+    `/sitemap.xml` (`src/app/sitemap.xml/route.ts`) is the index that lists them; it's the URL submitted to Google
+    and Bing, so keep it. The count is rebuilt hourly from the database.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
