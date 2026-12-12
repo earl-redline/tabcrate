@@ -79,6 +79,12 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   cookies; switched on in the Vercel dashboard). No custom events.
 - Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
   When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
+- **`/public-domain`** (`src/app/public-domain/page.tsx`, marketing PR 3): records whose source licence is Public
+  Domain Mark or CC0 (`fetchPublicDomain` in `db.ts`), newest added first, 50 a page, server-rendered with link filters
+  (Music/Dialogue/Both, licence, decade, "dated 1926 or earlier"); rows show the licence label as the source states it.
+  Intro: Jan 1, 2027 = US recordings from 1926 enter the US public domain (MMA 100-year term, 1923–1946), composition
+  vs recording, per country, uploader labels/years can be wrong (check DAHR), not legal advice. In the sitemap.
+  Licence names: `src/lib/licenses.ts` (shared with the clearance panel). `og:site_name` = "TabCrate Dig".
 - **Link preview cards** (og:image, 1200×630): `src/app/r/[id]/opengraph-image.tsx` (record card: vinyl label in the
   key's colour, title, artist, year, BPM, key, "?" when unknown; dialogue shows "Dialogue") and
   `src/app/opengraph-image.tsx` (default card with the logo, for every other page). Designs in `src/og/card.tsx`, our own
