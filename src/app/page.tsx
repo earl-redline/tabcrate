@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Digger from "@/components/Digger";
+import PageView from "@/components/PageView";
 import { dbConfigured, fetchFilterOptions } from "@/lib/db";
 import { robotsFor } from "@/lib/seo";
 import type { FilterOptions } from "@/lib/types";
@@ -42,5 +43,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   }
   // A shared link (/ ?genre=House&...) opens with the same filters and shuffle.
   const initial = paramsToDigState(toQuery(await searchParams), Math.random());
-  return <Digger options={options} startupError={error} initial={initial} />;
+  return (
+    <>
+      <PageView page="home" />
+      <Digger options={options} startupError={error} initial={initial} />
+    </>
+  );
 }

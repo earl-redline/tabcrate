@@ -40,35 +40,11 @@ export default function Research() {
   const s=data?.settings;
   const items=data?.reviews ?? [];
   return <section className="research" id="research">
-    <div className="cr-head"><h2>Research engine</h2>
+    <div className="cr-head"><h2>Research candidates</h2>
       <button className="btn ghost" disabled={busy} onClick={()=>load()}>Refresh research</button></div>
     <p role="status">{busy ? "Loading…" : message}</p>
     {s && data && <fieldset disabled={busy}>
       <legend>{s.paused ? "Paused" : "Queue enabled"} · Manual approval only · $0 spending limit</legend>
-      <p>Scheduled searches also require the workflow switch and a free search allowance.</p>
-      <form className="cr-legend" key={JSON.stringify(s)} onSubmit={e=>{
-        e.preventDefault();
-        const form=new FormData(e.currentTarget);
-        load("settings",{...s,...Object.fromEntries(form)});
-      }}>
-        <label>Tracks/day<input required name="daily" type="number" min={1} max={500} defaultValue={s.daily}/></label>
-        <label>Retries<input required name="retries" type="number" min={0} max={8} defaultValue={s.retries}/></label>
-        <label>First retry (days)<input required name="delay_days" type="number" min={1} max={90} defaultValue={s.delay_days}/></label>
-        <button className="btn ghost">Save limits</button>
-        <button type="button" className="btn primary" onClick={()=>load("settings",{...s,paused:!s.paused})}>{s.paused?"Resume":"Pause"}</button>
-      </form>
-      <h3>Queue by missing field</h3>
-      <div className="cr-legend">{Object.entries(data.queue ?? {}).map(([k,n])=><span key={k}>{k} <b>{n}</b></span>)}
-      {!data.queue && "No tasks yet."}</div>
-      <p>{Object.entries(data.counts ?? {}).map(([k,n])=>k+" "+n).join(" · ") || "No pending evidence."}</p>
-      <form className="cr-legend" onSubmit={e=>{e.preventDefault(); load("retry",{record});}}>
-        <label>Record ID<input required inputMode="numeric" pattern="[0-9]+" value={record} onChange={e=>setRecord(e.target.value)}/></label>
-        <button className="btn ghost">Queue missing fields</button>
-      </form>
-      {data.sources && <details><summary>Evidence by publisher · field candidates</summary>
-        {Object.entries(data.sources).map(([host,n])=><p key={host}>{host} · {n}</p>)}</details>}
-      <details><summary>Last 14 research days · UTC</summary>
-      {data.history?.map(d=><p key={d.day}>{d.day} · {d.tracks} claimed · {d.searches} searches reserved · {d.found} tracks with candidates · {d.errors} errors · {(100*d.found/d.tracks).toFixed(1)}% candidate rate</p>) ?? <p>No runs yet.</p>}</details>
       <div className="cr-tabs">{["pending","approved","rejected","undone"].map(t=>
         <button key={t} aria-pressed={section===t} onClick={()=>load("view",{},t,0)}>{t}</button>)}</div>
       {!items.length && <p>No more results.</p>}
@@ -89,6 +65,33 @@ export default function Research() {
       </article>)}
       {after>0 && <button className="btn ghost" onClick={()=>load("view",{},section,0)}>First page</button>}
       {items.length===20 && <button className="btn ghost" onClick={()=>load("view",{},section,items[19].id)}>Next page</button>}
+      <details className="research-settings">
+        <summary>Research engine settings</summary>
+        <p>Scheduled searches also require the workflow switch and a free search allowance.</p>
+        <form className="cr-legend" key={JSON.stringify(s)} onSubmit={e=>{
+          e.preventDefault();
+          const form=new FormData(e.currentTarget);
+          load("settings",{...s,...Object.fromEntries(form)});
+        }}>
+          <label>Tracks/day<input required name="daily" type="number" min={1} max={500} defaultValue={s.daily}/></label>
+          <label>Retries<input required name="retries" type="number" min={0} max={8} defaultValue={s.retries}/></label>
+          <label>First retry (days)<input required name="delay_days" type="number" min={1} max={90} defaultValue={s.delay_days}/></label>
+          <button className="btn ghost">Save limits</button>
+          <button type="button" className="btn primary" onClick={()=>load("settings",{...s,paused:!s.paused})}>{s.paused?"Resume":"Pause"}</button>
+        </form>
+        <h3>Queue by missing field</h3>
+        <div className="cr-legend">{Object.entries(data.queue ?? {}).map(([k,n])=><span key={k}>{k} <b>{n}</b></span>)}
+        {!data.queue && "No tasks yet."}</div>
+        <p>{Object.entries(data.counts ?? {}).map(([k,n])=>k+" "+n).join(" · ") || "No pending evidence."}</p>
+        <form className="cr-legend" onSubmit={e=>{e.preventDefault(); load("retry",{record});}}>
+          <label>Record ID<input required inputMode="numeric" pattern="[0-9]+" value={record} onChange={e=>setRecord(e.target.value)}/></label>
+          <button className="btn ghost">Queue missing fields</button>
+        </form>
+        {data.sources && <details><summary>Evidence by publisher · field candidates</summary>
+          {Object.entries(data.sources).map(([host,n])=><p key={host}>{host} · {n}</p>)}</details>}
+        <details><summary>Last 14 research days · UTC</summary>
+        {data.history?.map(d=><p key={d.day}>{d.day} · {d.tracks} claimed · {d.searches} searches reserved · {d.found} tracks with candidates · {d.errors} errors · {(100*d.found/d.tracks).toFixed(1)}% candidate rate</p>) ?? <p>No runs yet.</p>}</details>
+      </details>
     </fieldset>}
   </section>;
 }

@@ -3,6 +3,7 @@
 // means it can only read the catalogue.
 
 import { filterParams, orderParam } from "./query";
+import type { TrackEvent } from "./analytics";
 import type { DigRecord, FilterOptions, FilterState, RightsHolder, SectionId, SortId, SampleLink } from "./types";
 
 const URL_BASE = process.env.SUPABASE_URL;
@@ -188,4 +189,14 @@ export async function fetchPlayableRecordIds(): Promise<string[]> {
 export async function fetchFilterOptions(): Promise<FilterOptions> {
   const { data } = await rest("rpc/filter_options", [], { method: "POST", body: "{}", headers: { "Content-Type": "application/json" }, next: { revalidate: 600 } } as RequestInit);
   return data as FilterOptions;
+}
+
+/** Adds anonymous visit counts (daily totals). The database re-checks every label; see the analytics migration. */
+export async function recordEvents(env: string, events: TrackEvent[]): Promise<void> {
+  await rest("rpc/record_events", [], {
+    method: "POST",
+    body: JSON.stringify({ p_env: env, p_events: events }),
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+  } as RequestInit);
 }

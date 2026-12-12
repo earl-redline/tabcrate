@@ -12,8 +12,9 @@ export default function PrivacyPage() {
 
       <h2>Your account</h2>
       <p>
-        You need a free account to use TabCrate Dig. We keep your email address and a protected copy of your password
-        (we never see the password itself). Accounts are handled by our database provider, Supabase.
+        You don&apos;t need an account to dig. An account lets you save favorites and history and suggest corrections. We
+        keep your email address and a protected copy of your password (we never see the password itself). Accounts are
+        handled by our database provider, Supabase.
       </p>
 
       <h2>What we save</h2>
@@ -26,6 +27,19 @@ export default function PrivacyPage() {
         <li>BPM or key corrections you suggest, linked to your account so we can review them.</li>
         <li>Whether you ticked &quot;Email me TabCrate updates and offers&quot;, and when.</li>
       </ul>
+
+      <h2>Visit counts</h2>
+      <p>
+        We count page views, plays, digs, shares, favorites and log-in prompts across the whole site, as daily totals. For
+        page views we also record the name of the site a visit came from (for example google.com) and any campaign tags in
+        a link. The counts are anonymous: no cookies, no IP addresses, no visitor IDs and no record of your filters.
+        Browsers that send &quot;Do Not Track&quot; aren&apos;t counted at all. Only the site owner can see the totals.
+      </p>
+      <p>
+        Our host, Vercel, can also record anonymous page views for its analytics dashboard: the page you opened, the site you
+        came from, your country and region, and your device and browser. It doesn&apos;t use third-party cookies, and it
+        identifies a visit only by a hash that is discarded after 24 hours.
+      </p>
 
       <h2>Emails</h2>
       <p>
