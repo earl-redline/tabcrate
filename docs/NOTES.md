@@ -79,6 +79,15 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   cookies; switched on in the Vercel dashboard). No custom events.
 - Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
   When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
+- **Link preview cards** (og:image, 1200×630): `src/app/r/[id]/opengraph-image.tsx` (record card: vinyl label in the
+  key's colour, title, artist, year, BPM, key, "?" when unknown; dialogue shows "Dialogue") and
+  `src/app/opengraph-image.tsx` (default card with the logo, for every other page). Designs in `src/og/card.tsx`, our own
+  design and the record's text only: NEVER cover art or YouTube thumbnails. Fonts and logo are bundled in `src/og/`
+  (Permanent Marker Apache 2.0, Archivo SIL OFL, licences alongside; `next.config.mjs` ships them with the server).
+  Record cards are cached by the CDN for a week (`Cache-Control` on the response), so they can lag BPM/key edits.
+  `twitter:card = summary_large_image` in the root layout. The card footer shows the host from `SITE.url`.
+- Icons: `src/app/icon.png` (512, tight crop of the TabCrate crate logo), `apple-icon.png` (180) and `favicon.ico`
+  (16/32/48), all from the project's `tabcrate-avatar-1024.png`.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
 - `loader/`: data loading (Python, standard library only, runs on GitHub Actions, not on Vercel).
   - `daily.py`: **the daily dig**. Runs every source in `SOURCES` with its own time budget. New source = new file
@@ -113,7 +122,10 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   - `internet_archive.py`: **Internet Archive source** (audio only, no video). Random pages of the collections in
     `COLLECTIONS` (LibriVox = dialogue, netlabels = music, opensource_audio = either), searched by exact license URL,
     then each item's file list (1 request/item, ~1 req/s, identifying User-Agent, backs off on 429). Balance (Dec 3):
-    LibriVox 1 chapter per book, max 25 books/run; other collections up to 4 tracks/item; max 600 records/run. Keeps ONLY public
+    LibriVox 1 chapter per book, max 25 books/run; other collections up to 4 tracks/item; max 600 records/run.
+    **Audiobooks (owner, Dec 12; PR #56):** any LibriVox item from ANY collection (most came via opensource_audio,
+    ~340/night) or anything classified Audiobook is paused until 2026-12-26 (UTC), then capped at 170 a night, 1 chapter
+    each (`AUDIOBOOKS_PAUSED_UNTIL`, `AUDIOBOOKS_PER_RUN`). Nothing already in the crate is removed. Keeps ONLY public
     domain (PD Mark, CC0) or plain CC BY: no NC/ND/SA. License re-checked per item. Up to 4 MP3s per item, one record
     per file (`archive_id` = item/file). Genres mapped from subjects to Discogs names (`GENRE_WORDS`); styles only if a
     subject exactly matches a Discogs style already in the crate. Wildcard searches with "/" break archive.org's
