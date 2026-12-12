@@ -1,7 +1,7 @@
 -- TabCrate database (Supabase / Postgres).
 -- APPLIED on 2026-11-27 as migrations: create_catalogue_and_favorites, grant_table_privileges,
 -- tighten_public_role_privileges, add_rights_holders, filter_options_function, add_enrichment_tracking,
--- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links.
+-- add_title_tracking, add_internet_archive_audio, add_cover_flag, add_measured_at, add_sample_links, add_profiles_and_marketing_opt_in, add_bpm_key_suggestions.
 -- Keep this file in sync with the live database when the schema changes.
 --
 -- Design:
@@ -146,3 +146,42 @@ alter table public.records
   add column if not exists samples jsonb,
   add column if not exists sampled_by jsonb,
   add column if not exists samples_checked_at timestamptz;
+
+-- Migration add_profiles_and_marketing_opt_in: one profile per account (made on sign-up by a trigger).
+create table if not exists public.profiles (
+  id                  uuid primary key references auth.users(id) on delete cascade,
+  email               text not null,
+  marketing_opt_in    boolean not null default false,
+  marketing_opt_in_at timestamptz,
+  is_admin            boolean not null default false,
+  created_at          timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+create policy "own profile: read" on public.profiles for select to authenticated using ((select auth.uid()) = id);
+create policy "own profile: update" on public.profiles for update to authenticated
+  using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+grant select on public.profiles to authenticated;
+grant update (marketing_opt_in, marketing_opt_in_at) on public.profiles to authenticated;
+grant select, insert, update, delete on public.profiles to service_role;
+revoke truncate, references, trigger on public.profiles from anon, authenticated;
+-- Triggers on auth.users: handle_new_user() inserts the profile (marketing_opt_in from the sign-up metadata);
+-- handle_user_email_change() keeps profiles.email in step. Both security definer, search_path ''.
+
+-- Migration add_bpm_key_suggestions: user-suggested BPM/key corrections, approved by the owner.
+create table if not exists public.bpm_key_suggestions (
+  id          bigint generated always as identity primary key,
+  record_id   bigint not null references public.records(id) on delete cascade,
+  user_id     uuid not null references auth.users(id) on delete cascade default auth.uid(),
+  bpm         numeric(5,1) check (bpm is null or bpm between 40 and 250),
+  key_root    smallint check (key_root between 0 and 11),
+  key_mode    text check (key_mode in ('maj', 'min')),
+  note        text check (note is null or length(note) <= 300),
+  status      text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at  timestamptz not null default now(),
+  reviewed_at timestamptz,
+  check ((key_root is null) = (key_mode is null)),
+  check (bpm is not null or key_root is not null)
+);
+-- Unique pending suggestion per (record, user); public.is_admin() (security definer, reads profiles.is_admin);
+-- RLS: insert own pending, read own (admin reads all), admin updates status; column grants limit what users write.
+-- Trigger apply_approved_suggestion(): on status -> approved, copies bpm / key onto records with source 'user'.
