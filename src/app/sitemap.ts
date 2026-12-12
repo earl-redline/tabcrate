@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { fetchPlayableRecordIds } from "@/lib/db";
+import { fetchNameCounts, fetchPlayableRecordIds } from "@/lib/db";
+import { MIN_ARTIST_RECORDS, MIN_LABEL_RECORDS, artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import { allCrates } from "@/config/crates";
 import { LIVE_SITE, absoluteUrl } from "@/lib/seo";
 
@@ -8,6 +9,14 @@ import { LIVE_SITE, absoluteUrl } from "@/lib/seo";
 const RECORDS_PER_SITEMAP = 40000;
 const MAIN_PAGES = ["/", "/crates", "/public-domain", "/guides/clear-a-sample", "/faq", "/credits", "/privacy", "/terms"];
 const CRATE_PAGES = () => allCrates().map((c) => `/crates/${c.slug}`);
+
+/** Artist and label pages with enough records to be worth indexing (placeholders like "Various" left out). */
+async function namePages(): Promise<string[]> {
+  const { artists, labels } = await fetchNameCounts();
+  const a = [...artists].filter(([n, c]) => c >= MIN_ARTIST_RECORDS && !isGenericArtist(n)).map(([n]) => artistPath(n));
+  const l = [...labels].filter(([n, c]) => c >= MIN_LABEL_RECORDS && !isGenericLabel(n)).map(([n]) => labelPath(n));
+  return [...new Set([...a, ...l])];
+}
 
 // Rebuilt hourly from the database.
 export const revalidate = 3600;
@@ -24,7 +33,7 @@ export default async function sitemap({ id }: { id: number }): Promise<MetadataR
   const index = Number(id);
   const ids = await fetchPlayableRecordIds();
   const records = ids.slice(index * RECORDS_PER_SITEMAP, (index + 1) * RECORDS_PER_SITEMAP);
-  const pages = index === 0 ? [...MAIN_PAGES, ...CRATE_PAGES()].map((path) => absoluteUrl(path)) : [];
+  const pages = index === 0 ? [...MAIN_PAGES, ...CRATE_PAGES(), ...(await namePages())].map((path) => absoluteUrl(path)) : [];
   return [
     ...pages.map((url) => ({ url })),
     ...records.map((recordId) => ({ url: absoluteUrl(`/r/${recordId}`) })),

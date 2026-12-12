@@ -79,6 +79,13 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   cookies; switched on in the Vercel dashboard). No custom events.
 - Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
   When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
+- **Artist and label pages** (`/artists/[slug]`, `/labels/[slug]`, body in `src/components/NamePage.tsx`): every record by
+  that artist (or speaker) / on that label, oldest first (first 120), years, top styles, linked labels/artists, and
+  "Dig all" (chips.artist / chips.label with every spelling of the name). Slugs and placeholders in `src/lib/names.ts`
+  (`nameSlug` keeps non-Latin letters; "P/N" -> `p-n`); a slug is looked up with a loose `ilike` pattern, then matched
+  exactly (`namesForSlug` in `db.ts`). Indexed only with 5+ records (artists) / 3+ (labels) and not a placeholder
+  ("Various", "Unknown artist", "Not On Label…"); those are in the sitemap (`fetchNameCounts`). Record pages link the
+  artist name and label pill. Tests: `src/lib/test-names.ts`.
 - **Crate pages** (PR #61): `/crates` + `/crates/[slug]`, defined in `src/config/crates.ts`: 24 keys (Camelot order,
   exact key; "with keys that mix" link), BPM bands 60–180 (10 wide, exact range; "with half and double time" link) and
   27 CURATED style + decade crates (edit `STYLE_CRATES`). Each page = intro by kind, count, a stable taste of 30 records

@@ -5,6 +5,7 @@
 import { filterParams, orderParam } from "./query";
 import type { TrackEvent } from "./analytics";
 import type { DigRecord, FilterOptions, FilterState, RightsHolder, SectionId, SortId, SampleLink } from "./types";
+import { nameSlug, slugPattern } from "./names";
 
 const URL_BASE = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -230,3 +231,59 @@ export async function fetchPublicDomain(q: PublicDomainQuery): Promise<{ total: 
   return { total: total ?? 0, items: await hydrate(data as Row[]) };
 }
 
+
+// ---- Artist and label pages ------------------------------------------------------------------------------------
+
+type NameColumn = "artist" | "label";
+const quoteList = (vals: string[]) => `(${vals.map((v) => `"${v.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(",")})`;
+
+/** Every spelling of a name whose page address is this slug (usually one: "P/N" and "P N" would share "p-n"). */
+export async function namesForSlug(column: NameColumn, slug: string): Promise<string[]> {
+  if (!slug) return [];
+  const { data } = await rest("records", [
+    ["select", column],
+    [column, `ilike.${slugPattern(slug)}`],
+    ["limit", "5000"],
+  ], { next: { revalidate: 3600 } } as RequestInit);
+  const counts = new Map<string, number>();
+  for (const row of data as Record<NameColumn, string | null>[]) {
+    const n = row[column];
+    if (n && nameSlug(n) === slug) counts.set(n, (counts.get(n) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([n]) => n); // most records first
+}
+
+/** Records by these artists / on these labels, oldest first (up to `limit`), with the total count. */
+export async function fetchByNames(column: NameColumn, names: string[], limit = 120): Promise<{ total: number; items: DigRecord[] }> {
+  if (!names.length) return { total: 0, items: [] };
+  const { data, total } = await rest("records", [
+    ["select", COLUMNS],
+    [column, `in.${quoteList(names)}`],
+    ["order", "year.asc.nullslast,id.asc"],
+    ["limit", String(limit)],
+  ], { count: true, next: { revalidate: 3600 } } as RequestInit & { count: boolean });
+  return { total: total ?? 0, items: await hydrate(data as Row[]) };
+}
+
+/** How many records each artist and label has (for the sitemap). Pages through the whole crate. */
+export async function fetchNameCounts(): Promise<{ artists: Map<string, number>; labels: Map<string, number> }> {
+  const artists = new Map<string, number>();
+  const labels = new Map<string, number>();
+  if (!dbConfigured()) return { artists, labels };
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data } = await rest("records", [
+      ["select", "artist,label"],
+      ["order", "id.asc"],
+      ["offset", String(offset)],
+      ["limit", String(pageSize)],
+    ], { cache: "no-store" });
+    const rows = data as { artist: string; label: string | null }[];
+    for (const r of rows) {
+      artists.set(r.artist, (artists.get(r.artist) ?? 0) + 1);
+      if (r.label) labels.set(r.label, (labels.get(r.label) ?? 0) + 1);
+    }
+    if (rows.length < pageSize) break;
+  }
+  return { artists, labels };
+}
