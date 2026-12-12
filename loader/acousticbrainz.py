@@ -10,6 +10,8 @@ Some recordings were analysed more than once; we take the median BPM and the mos
 
 from __future__ import annotations
 
+import reporting
+
 import csv
 import os
 import sqlite3
@@ -173,10 +175,10 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         return 0
     deadline = time.time() + budget_minutes * 60  # start the clock after any one-off build
     con = sqlite3.connect(INDEX)
-    found = checked = 0
+    found = checked = bpm_count = key_count = 0
     while time.time() < deadline - 5:
         rows = db.select("select=id,musicbrainz_recording_id,bpm,key_root&musicbrainz_recording_id=not.is.null"
-                         "&ab_checked_at=is.null&order=id.asc&limit=200")
+                         "&kind=eq.music&ab_checked_at=is.null&order=id.asc&limit=200")
         if not rows:
             break
         now = datetime.now(timezone.utc).isoformat()
@@ -192,6 +194,8 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                     fields.update(key_root=k[0], key_mode=k[1], key_source="acousticbrainz")
                 if len(fields) > 1:
                     found += 1
+            bpm_count += int("bpm" in fields)
+            key_count += int("key_root" in fields)
             checked += 1
             if not dry_run:
                 db.update_record(r["id"], fields)
@@ -199,4 +203,6 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
             break
     con.close()
     print(f"AcousticBrainz: done. BPM/key found for {found} of {checked} matched records.")
+    if not dry_run:
+        reporting.report(db, "acousticbrainz", checked, found, bpm=bpm_count, keys_found=key_count)
     return 0

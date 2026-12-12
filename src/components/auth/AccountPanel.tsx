@@ -49,7 +49,7 @@ export default function AccountPanel() {
         <span>Email me TabCrate updates and offers</span>
       </label>
       {status && <p className="hint">{status}</p>}
-      {isAdmin && <Link href="/admin" className="btn ghost">Review BPM/key suggestions</Link>}
+      {isAdmin && <Link href="/admin" className="btn ghost">BPM/key coverage &amp; suggestions</Link>}
       <Link href="/forgot" className="auth-link">Change password</Link>
       <div className="auth-row">
         <Link href="/" className="btn primary">Back to digging</Link>

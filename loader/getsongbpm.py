@@ -8,6 +8,8 @@ check the first run's log when the key is added.
 
 from __future__ import annotations
 
+import reporting
+
 import json
 import os
 import re
@@ -38,7 +40,8 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         print("GetSongBPM: skipped (no GETSONGBPM_KEY secret).")
         return 0
     deadline = time.time() + budget_minutes * 60
-    found = checked = 0
+    errors = 0
+    found = checked = bpm_count = key_count = 0
     while time.time() < deadline - 10:
         rows = db.select("select=id,artist,title,bpm,key_root&kind=eq.music&or=(bpm.is.null,key_root.is.null)"
                          "&gsb_checked_at=is.null&order=id.asc&limit=50")
@@ -67,7 +70,10 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
                             fields.update(key_root=k[0], key_mode=k[1], key_source="getsongbpm")
                         break
             except (*NETWORK_ERRORS, ValueError) as e:
+                errors += 1
                 print(f"  GetSongBPM error: {e}")
+            bpm_count += int("bpm" in fields)
+            key_count += int("key_root" in fields)
             checked += 1
             found += 1 if len(fields) > 1 else 0
             if not dry_run:
@@ -76,4 +82,6 @@ def run(db: Supabase | None, budget_minutes: float, dry_run: bool) -> int:
         if dry_run:
             break
     print(f"GetSongBPM: done. Found BPM/key for {found} of {checked} records.")
+    if not dry_run:
+        reporting.report(db, "getsongbpm", checked, found, errors=errors, bpm=bpm_count, keys_found=key_count)
     return 0

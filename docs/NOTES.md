@@ -211,3 +211,23 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 
 ## Roadmap
 Kept in the owner's private project notes (see `CLAUDE.md`), not in this public repo.
+
+## Admin music coverage
+
+Apply `supabase/migrations/20261212_music_coverage.sql` once in the Supabase SQL editor before deploying.
+It requires the existing `public.is_admin()` function. It adds a reporting table, read policy and aggregate
+function without editing any records. No new credentials are needed. Check Account → BPM/key coverage &
+suggestions as an admin. Other accounts should redirect away from /admin and cannot call the function.
+
+- `src/app/admin/page.tsx` loads `music_coverage()` using the signed-in account. Refresh takes a new snapshot.
+  The review queue remains available if reporting fails. The browser receives aggregates only.
+- Counts exclude dialogue. Incomplete means missing at least one field. Neither means missing both.
+  A track can appear in several genres or have different providers for BPM and key.
+- `loader/reporting.py` posts a single summary per completed, enabled enrichment step outside dry runs.
+  A failed summary is logged and skipped. No per-track history is stored. Existing values count immediately.
+  Activity starts with the first reported run. The dashboard shows the last 14 UTC dates including today,
+  grouped by completion date. Unreported or interrupted jobs leave gaps. No historical estimates.
+- MusicBrainz matches are recording links. For other providers a match means at least one value was added.
+  No result means an attempt produced neither a match nor a reported error. Errors include postponed MusicBrainz
+  lookups, unreadable Archive audio and GetSongBPM request or parsing failures. Retries are repeat Archive
+  measurements, not HTTP retries. Skipped conflicting Archive writes do not count.

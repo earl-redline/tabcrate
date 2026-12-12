@@ -9,6 +9,8 @@ Needs numpy (installed by the workflow) and ffmpeg (on GitHub's runners). Pure m
 
 from __future__ import annotations
 
+import reporting
+
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -190,14 +192,13 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
         print("Measure: numpy isn't installed, skipping.")
         return 0
     deadline = time.monotonic() + budget_minutes * 60
-    tried = retried = unreadable = bpm_found = key_found = 0
+    matched = conflicts = tried = retried = unreadable = bpm_found = key_found = 0
     with ThreadPoolExecutor(WORKERS) as pool:
         for retry, rows in batches(db, dry_run):
             if time.monotonic() >= deadline:
                 break
             for row, found in zip(rows, pool.map(measure, rows)):
                 tried += 1
-                retried += int(retry)
                 unreadable += int(found is None)
                 if dry_run:
                     print(f"  {row['archive_item']}/{row['archive_file']}: "
@@ -205,9 +206,15 @@ def run(db, budget_minutes: float, dry_run: bool) -> int:
                 else:
                     fields = dict(found or {}, measured_at=datetime.now(timezone.utc).isoformat())
                     if not db.save_measurement(row["id"], fields):
+                        conflicts += 1
                         continue
+                retried += int(retry)
+                matched += int(bool(found))
                 bpm_found += int("bpm" in (found or {}))
                 key_found += int("key_root" in (found or {}))
     print(f"Measure: tried {tried} Internet Archive tracks ({retried} retries, {unreadable} unreadable). "
           f"BPM for {bpm_found}, key for {key_found}.")
+    if not dry_run:
+        reporting.report(db, "tabcrate", tried - conflicts, matched, errors=unreadable, retries=retried,
+                         bpm=bpm_found, keys_found=key_found)
     return 0
