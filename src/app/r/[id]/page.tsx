@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import ClearancePanel from "@/components/ClearancePanel";
 import { cratesForRecord } from "@/config/crates";
+import { artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import PageView from "@/components/PageView";
 import { dbConfigured, fetchByIds } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
@@ -125,7 +126,9 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
         <PageView page="record" />
         <div className="now">{r.kind === "talk" ? "Voice record" : "Record"}</div>
         <h1 className="title">{r.title}</h1>
-        <div className="artist">{r.artist}</div>
+        <div className="artist">
+          {isGenericArtist(r.artist) ? r.artist : <Link href={artistPath(r.artist)} className="name-link">{r.artist}</Link>}
+        </div>
         <div className="meta">
           {r.isCover && <span className="pill cover" title="A cover of someone else's song">Cover</span>}
           {r.year > 0 && <span className="pill">{r.year}</span>}
@@ -134,7 +137,11 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
             <span className="pill" key={s}>{s}</span>
           ))}
           <span className="pill">{r.region}</span>
-          <span className="pill">{r.label}</span>
+          {isGenericLabel(r.label) ? (
+            <span className="pill">{r.label}</span>
+          ) : (
+            <Link className="pill name-link" href={labelPath(r.label)} title={`More on ${r.label}`}>{r.label}</Link>
+          )}
           {r.themes.map((t) => (
             <span className="pill theme" key={t}>{t}</span>
           ))}
