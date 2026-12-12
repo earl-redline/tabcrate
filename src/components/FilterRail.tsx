@@ -201,6 +201,7 @@ export default function FilterRail({ open, section, onSection, filters, onChange
       </div>
       {head("Region", "region")}
       <div className="chips">{options.regions.map((r) => chip("region", r.name, r.name, r.n))}</div>
+      <p className="note">Most Internet Archive records have no region, so picking one leaves them out.</p>
       {head("Pulled from", "source")}
       <div className="chips">{options.sources.map((s) => chip("source", s))}</div>
     </aside>

@@ -72,7 +72,8 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
 - `src/components/SiteFooter.tsx`: the footer on EVERY page, added once in `src/app/layout.tsx` ("N records and
   growing" · Data credits · Privacy · Terms · Report a problem). Pages don't add their own footer.
-- `src/app/terms/page.tsx`: Terms in plain English. DRAFT for the owner to review (Dec 12), not legal advice; it
+- `src/app/terms/page.tsx`: Terms in plain English. Rights holders ask for removal at TabCrateSupport@gmail.com
+  (owner's decision Dec 12: a takedown HIDES a record; the hide switch itself isn't built yet). DRAFT for the owner to review (Dec 12), not legal advice; it
   covers clearing samples being the user's job, BPM/key as estimates ("?" when unknown), licence labels coming from
   the source (and differing by country), accounts, suggestions/reports, changes, and contact.
 - Vercel Web Analytics: `<Analytics />` from `@vercel/analytics` in the root layout (anonymous page views, no
