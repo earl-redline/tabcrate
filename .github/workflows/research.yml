@@ -16,7 +16,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   research:
-    if: github.ref == 'refs/heads/main' && vars.RESEARCH_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || vars.RESEARCH_SCHEDULE == 'true')
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.pilot && vars.TAVILY_PILOT == 'true') ||
+       (!inputs.pilot && vars.TAVILY_QUEUE == 'true' && vars.RESEARCH_ENABLED == 'true' &&
+        (github.event_name == 'workflow_dispatch' || vars.RESEARCH_SCHEDULE == 'true')))
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -29,15 +33,15 @@ jobs:
       - name: Run research independently
         env:
           RESEARCH_FREE_ONLY: ${{ vars.RESEARCH_FREE_ONLY }}
-          RESEARCH_ENABLED: ${{ vars.RESEARCH_ENABLED }}
+          RESEARCH_ENABLED: ${{ inputs.pilot && vars.TAVILY_PILOT || vars.RESEARCH_ENABLED }}
           RESEARCH_SOURCES: ${{ vars.RESEARCH_SOURCES }}
           RESEARCH_ALIASES: ${{ vars.RESEARCH_ALIASES }}
-          RESEARCH_MAX_SEARCHES: ${{ vars.RESEARCH_MAX_SEARCHES }}
-          LANGSEARCH_API_KEY: ${{ secrets.LANGSEARCH_API_KEY }}
+          RESEARCH_MAX_SEARCHES: ${{ inputs.pilot && '100' || '30' }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           PILOT: ${{ inputs.pilot }}
         run: |
           args=()
           if [[ "$PILOT" == true ]]; then args+=(--pilot); fi
-          python -u loader/research.py --provider langsearch "${args[@]}"
+          python -u loader/research.py --provider tavily "${args[@]}"

@@ -279,31 +279,35 @@ before migration and displays an installation message in that case.
    with the existing records table, auth roles, auth.uid() and public.is_admin(). Then, only when ready,
    run the entire file in Supabase SQL Editor as owner. Do not run schema.sql. Check /admin → Research.
    The schema change adds an enqueue trigger. It does not backfill BPM or key.
-3. Before any remote test, approve sharing song titles, artists, release names, years and recording IDs
-   with LangSearch. Review current terms at https://langsearch.com and https://docs.langsearch.com,
-   including evidence storage, display and attribution. Only proceed with a free account that cannot
-   incur charges. Create an API key in the provider dashboard. Never enter it in chat or client code.
-4. In GitHub → Settings → Secrets and variables → Actions add LANGSEARCH_API_KEY as a repository
+3. The workflow uses Tavily Basic. LangSearch remains disconnected from Actions pending permission
+   for automated extraction. Before testing, approve sending public song metadata to Tavily and check
+   https://help.tavily.com/articles/1612400809-storing-caching-retaining-output and publisher terms.
+   Use a free Researcher account with payment and overages disabled, ideally dedicated to this worker.
+4. In GitHub → Settings → Secrets and variables → Actions add TAVILY_API_KEY as a repository
    secret. Reuse existing SUPABASE_URL and SUPABASE_SECRET_KEY secrets. In Variables set
    RESEARCH_SOURCES to JSON mapping each permitted exact hostname to its independent publisher,
    e.g. {"catalog.example":"Publisher A","www.catalog.example":"Publisher A"} (placeholder only).
    Allow only hosts whose terms permit snippets, short-term cache and persistent evidence and display.
    Group mirrors under one publisher. Update /credits with required attribution before use.
    RESEARCH_ALIASES optionally maps canonical artist names to verified alternate spellings.
-5. Set RESEARCH_MAX_SEARCHES to a positive request cap within the free allowance. The worker reserves
-   requests by UTC day. Each manual pilot has a separate per-run cap and makes up to 400 searches.
-   A request count cannot guarantee a token quota. Verify no paid overage, then set RESEARCH_FREE_ONLY
-   and RESEARCH_ENABLED to true. Leave RESEARCH_SCHEDULE unset. Do not run overlapping pilots.
-6. Actions → Music research → Run workflow on main with Pilot checked. This reads up to 100 randomly
-   ordered missing-BPM music rows and checks missing keys too. No database writes. Only aggregate
-   counts appear in logs. To audit evidence privately instead, run once locally from the repo root with
-   the same environment and `python loader/research.py --provider langsearch --pilot --review-file ../audit.jsonl`.
-   Keep the file private. Check recording versions, tempo and key by ear. Report candidate yield separately
-   from verified accuracy. ReccoBeats' earlier 9.2% was candidate yield only. No live test is implied.
-7. Only after reviewing the pilot, resume on /admin and run manually with Pilot unchecked. This creates
-   review entries but never approves them. Set RESEARCH_SCHEDULE=true to run at 05:37 UTC daily.
-   To stop all searches disable RESEARCH_ENABLED and cancel any running job. Dashboard pause stops
-   new claims and uncached reservations, not separately launched read-only pilots.
+5. After verifying no paid overage, set RESEARCH_FREE_ONLY=true and TAVILY_PILOT=true.
+   Leave TAVILY_QUEUE, RESEARCH_ENABLED and RESEARCH_SCHEDULE unset. The worker reads Tavily
+   /usage at startup and stops at 900 reported monthly account credits or a lower plan/key cap,
+   subtracting each Basic request locally before sending. Usage reporting delays and concurrent
+   clients can affect this estimate. Keep paid billing off at Tavily and avoid overlapping local runs.
+6. Actions → Music research → Run workflow on main with Pilot checked. Reads up to 100 missing-BPM
+   music rows in dig order, checks missing keys too, and makes at most one Basic search per eligible
+   track (100 per run). Repeated runs can sample the same tracks. No database writes. Logs show only
+   totals. Disable TAVILY_PILOT after testing. For a private local audit use the same settings plus
+   RESEARCH_ENABLED=true and RESEARCH_MAX_SEARCHES=100 and run
+   `python loader/research.py --provider tavily --pilot --review-file ../audit.jsonl` once instead.
+   Keep the file private. Review versions, tempo and key by ear. Compare BPM candidates (high plus
+   uncertain divided by completed tracks) to ReccoBeats' 9.2% yield separately from verified accuracy.
+7. Only after review and approval, set Tracks/day to 25 in /admin, resume and enable TAVILY_QUEUE
+   and RESEARCH_ENABLED. Run manually with Pilot unchecked. The queue caps searches at 30 per UTC
+   day, so alternate queries may reduce the number of tracks processed. Review entries require manual
+   approval. RESEARCH_SCHEDULE=true adds daily runs at 05:37 UTC. To stop, disable TAVILY_PILOT and
+   TAVILY_QUEUE and cancel running jobs. Dashboard pause stops queue claims and reservations only.
 
 ### Operation
 
