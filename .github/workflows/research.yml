@@ -1,0 +1,43 @@
+name: Music research
+on:
+  schedule:
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+    inputs:
+      pilot:
+        type: boolean
+        description: Read-only pilot on 100 missing BPM tracks
+        default: true
+
+permissions:
+  contents: read
+concurrency:
+  group: tabcrate-music-research
+  cancel-in-progress: false
+jobs:
+  research:
+    if: github.ref == 'refs/heads/main' && vars.RESEARCH_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || vars.RESEARCH_SCHEDULE == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run research independently
+        env:
+          RESEARCH_FREE_ONLY: ${{ vars.RESEARCH_FREE_ONLY }}
+          RESEARCH_ENABLED: ${{ vars.RESEARCH_ENABLED }}
+          RESEARCH_SOURCES: ${{ vars.RESEARCH_SOURCES }}
+          RESEARCH_ALIASES: ${{ vars.RESEARCH_ALIASES }}
+          RESEARCH_MAX_SEARCHES: ${{ vars.RESEARCH_MAX_SEARCHES }}
+          LANGSEARCH_API_KEY: ${{ secrets.LANGSEARCH_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          PILOT: ${{ inputs.pilot }}
+        run: |
+          args=()
+          if [[ "$PILOT" == true ]]; then args+=(--pilot); fi
+          python -u loader/research.py --provider langsearch "${args[@]}"

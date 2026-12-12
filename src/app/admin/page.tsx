@@ -1,3 +1,4 @@
+import Research from "./Research";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Coverage, { type Report } from "./Coverage";
@@ -44,6 +45,7 @@ export default async function AdminPage() {
       <header>
         <Link href="/" className="logo">Tab<span>Crate</span></Link>
         <Link href="/account">Account</Link>
+        <a href="#research">Research ↓</a>
         <a href="#review">Review suggestions ↓</a>
       </header>
       <div className="cr-head">
@@ -56,6 +58,7 @@ export default async function AdminPage() {
             : "Coverage is temporarily unavailable. Refresh to try again."}
         </p>
       )}
+      <Research />
       <section id="review">
         <h2>Review suggestions</h2>
         <AdminReview />

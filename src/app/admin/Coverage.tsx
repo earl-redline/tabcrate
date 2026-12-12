@@ -16,7 +16,7 @@ export type Report = {
 
 const names: Record<string, string> = {
   acousticbrainz: "AcousticBrainz", getsongbpm: "GetSongBPM", tabcrate: "TabCrate",
-  user: "Community", musicbrainz: "MusicBrainz",
+  research: "Reviewed web research", user: "Community", musicbrainz: "MusicBrainz",
 };
 const num = (value: number) => value.toLocaleString("en-US");
 const ratio = (value: number, total: number) => total ? 100 * value / total : 0;

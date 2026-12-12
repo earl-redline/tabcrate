@@ -256,3 +256,64 @@ suggestions. The header checks /api/account on load and when the tab becomes vis
   No result means an attempt produced neither a match nor a reported error. Errors include postponed MusicBrainz
   lookups, unreadable Archive audio and GetSongBPM request or parsing failures. Retries are repeat Archive
   measurements, not HTTP retries. Skipped conflicting Archive writes do not count.
+
+## Music research (independent of Daily dig)
+
+The worker in `loader/research.py` defaults to offline and uses only Python's standard library.
+The new workflow is disabled until configured. No provider subscription or model is bundled.
+The SQL starts paused. The trigger queues new missing music fields even while paused, without
+making external calls. The first worker scan picks up existing gaps. The UI can be deployed
+before migration and displays an installation message in that case.
+
+### Owner checklist
+
+1. Review this branch. Merge the PR into main yourself when ready. Keep all activation switches off.
+2. To install the queue, first try `supabase/migrations/20261213_research.sql` on a disposable database
+   with the existing records table, auth roles, auth.uid() and public.is_admin(). Then, only when ready,
+   run the entire file in Supabase SQL Editor as owner. Do not run schema.sql. Check /admin → Research.
+   The schema change adds an enqueue trigger. It does not backfill BPM or key.
+3. Before any remote test, approve sharing song titles, artists, release names, years and recording IDs
+   with LangSearch. Review current terms at https://langsearch.com and https://docs.langsearch.com,
+   including evidence storage, display and attribution. Only proceed with a free account that cannot
+   incur charges. Create an API key in the provider dashboard. Never enter it in chat or client code.
+4. In GitHub → Settings → Secrets and variables → Actions add LANGSEARCH_API_KEY as a repository
+   secret. Reuse existing SUPABASE_URL and SUPABASE_SECRET_KEY secrets. In Variables set
+   RESEARCH_SOURCES to JSON mapping each permitted exact hostname to its independent publisher,
+   e.g. {"catalog.example":"Publisher A","www.catalog.example":"Publisher A"} (placeholder only).
+   Allow only hosts whose terms permit snippets, short-term cache and persistent evidence and display.
+   Group mirrors under one publisher. Update /credits with required attribution before use.
+   RESEARCH_ALIASES optionally maps canonical artist names to verified alternate spellings.
+5. Set RESEARCH_MAX_SEARCHES to a positive request cap within the free allowance. The worker reserves
+   requests by UTC day. Each manual pilot has a separate per-run cap and makes up to 400 searches.
+   A request count cannot guarantee a token quota. Verify no paid overage, then set RESEARCH_FREE_ONLY
+   and RESEARCH_ENABLED to true. Leave RESEARCH_SCHEDULE unset. Do not run overlapping pilots.
+6. Actions → Music research → Run workflow on main with Pilot checked. This reads up to 100 randomly
+   ordered missing-BPM music rows and checks missing keys too. No database writes. Only aggregate
+   counts appear in logs. To audit evidence privately instead, run once locally from the repo root with
+   the same environment and `python loader/research.py --provider langsearch --pilot --review-file ../audit.jsonl`.
+   Keep the file private. Check recording versions, tempo and key by ear. Report candidate yield separately
+   from verified accuracy. ReccoBeats' earlier 9.2% was candidate yield only. No live test is implied.
+7. Only after reviewing the pilot, resume on /admin and run manually with Pilot unchecked. This creates
+   review entries but never approves them. Set RESEARCH_SCHEDULE=true to run at 05:37 UTC daily.
+   To stop all searches disable RESEARCH_ENABLED and cancel any running job. Dashboard pause stops
+   new claims and uncached reservations, not separately launched read-only pilots.
+
+### Operation
+
+- Each music row has at most one active task per missing field. One claim combines due fields.
+  Ten-minute leases, one claim per record per UTC day, 100 tracks by default. Each ten claims target
+  three new, six backlog, one retry, falling back to oldest due work. Expired leases recover automatically
+  on the next eligible day. Failures stop the job. Default retry waits are 7, 14 and 28 days.
+  After exhaustion, manual retry queues another attempt. Reject conflicts before retrying.
+- Search uses up to four query variants and five results each. Only provider-returned excerpts on
+  allowed hosts are processed. No direct page crawler, no robots bypass, no audio, no paid AI.
+  The service-only query cache expires after 24 hours and is pruned on worker scans. A matching
+  MusicBrainz recording with identical artist and title can reuse previously approved evidence.
+- Strict artist/title segments and version checks deliberately miss some results. Explicit BPM,
+  major/minor and Camelot notation only. High requires two publisher groups with matching values
+  and different excerpts. Conflicting values are never directly approvable. Confidence is heuristic.
+- Admin-only RPCs atomically recheck identity and empty fields. Undo requires unchanged provenance
+  and value. Newer edits supersede approvals. Administrative decisions remain in research_candidates.
+  Source counts measure candidate evidence, not independently verified quality.
+- Offline checks: `python -m unittest discover -s loader`. To run the disposable SQL suite install
+  @electric-sql/pglite@0.6.3 as a temporary dev tool and run `node tests/research.mjs` with Node 22+.

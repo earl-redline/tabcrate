@@ -221,3 +221,8 @@ revoke truncate, references, trigger on public.play_history from authenticated;
 -- Pending migration 20261212_music_coverage (full definition in migrations/20261212_music_coverage.sql).
 -- public.enrichment_runs stores one summary per completed provider step. Admin-only SELECT via RLS.
 -- public.music_coverage() checks public.is_admin() and returns music-only coverage and 14 days of activity.
+
+-- Pending 20261213_research. See migrations/20261213_research.sql for the idempotent definition.
+-- Private research_tasks, research_candidates, research_settings, research_cache, research_runs.
+-- research_worker is service-only. research_admin checks is_admin before every action.
+-- Manual approval fills only gaps. An approved field has source 'research'.
