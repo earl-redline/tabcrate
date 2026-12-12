@@ -173,6 +173,11 @@ check("summary: sources sorted, share of page views", s.hosts[0].value === "goog
 check("summary: campaigns listed", s.campaigns[0].value === "reddit-launch" && s.campaigns[0].n === 15, s.campaigns);
 check("summary: pages and listening", s.pages[0].value === "home" && s.sources[0].share === 40 / 50, { pages: s.pages, sources: s.sources });
 check("summary: log-in prompt funnel", s.prompt.shown === 14 && s.prompt.dismissed === 10 && s.prompt.clicked === 3, s.prompt);
+check(
+  "summary: chart covers the whole window, oldest first",
+  s.chart.length === 30 && s.chart[0].day === "2026-11-13" && s.chart[29].day === "2026-12-12" && s.chart[29].views === 40 && s.chart[28].views === 160 && s.chart[0].views === 0,
+  s.chart.map((d) => d.day).join(),
+);
 
 const empty = summarizeTraffic(
   { updated: "", days: 30, env: "production", totals: {}, daily: [], breakdowns: [] },
@@ -180,7 +185,12 @@ const empty = summarizeTraffic(
 );
 check(
   "summary: no counts yet gives zeros, not NaN",
-  empty.stats.views === 0 && empty.playsPerView === null && empty.sharesPerPlay === null && empty.hosts.length === 0,
+  empty.stats.views === 0 &&
+    empty.playsPerView === null &&
+    empty.sharesPerPlay === null &&
+    empty.hosts.length === 0 &&
+    empty.chart.length === 30 &&
+    empty.chart.every((d) => d.views === 0 && d.plays === 0),
   empty,
 );
 

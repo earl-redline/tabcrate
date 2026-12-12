@@ -95,3 +95,9 @@
 .traffic-facts dt { color: #b3becc; }
 .traffic-facts dd { margin: 0; font-weight: 600; }
 .coverage code { font-size: 13px; }
+
+/* Line charts (Catalogue growth, Traffic) */
+.chart { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: #2a3444; stroke-width: 1; }
+.chart-axis { fill: #8d99a8; font-size: 11px; }
+.chart-area { opacity: 0.12; }

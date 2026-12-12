@@ -141,6 +141,8 @@ export interface TrafficSummary {
   playsPerView: number | null;
   sharesPerPlay: number | null;
   days: { day: string; views: number; plays: number; digs: number; shares: number; promptClicks: number }[];
+  /** One point per day for the chart, oldest first, up to the report's window (30 days). */
+  chart: { day: string; views: number; plays: number }[];
   hosts: Breakdown[];
   campaigns: Breakdown[];
   utmSources: Breakdown[];
@@ -183,7 +185,14 @@ export function summarizeTraffic(report: TrafficReport, now: Date): TrafficSumma
     };
   });
 
+  const chartDays = Math.max(1, Math.min(90, Math.floor(report.days) || 30));
+  const chart = Array.from({ length: chartDays }, (_, i) => {
+    const day = new Date(now.getTime() - (chartDays - 1 - i) * DAY_MS).toISOString().slice(0, 10);
+    return { day, views: daily(day, "page_view"), plays: daily(day, "play_started") };
+  });
+
   return {
+    chart,
     stats: {
       views,
       plays,
