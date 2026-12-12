@@ -274,7 +274,7 @@ before migration and displays an installation message in that case.
 
 ### Optional source discovery before approving publishers
 
-Actions → Music research → Run workflow → select Only count result hosts. This manual
+Actions → Music research → Run workflow on main → select Only count result hosts. This manual
 option overrides Pilot and runs independently of the paused queue and research switches.
 Use only with approval to share artist and title, a free account with billing disabled and
 the three repository secrets listed below. Each fresh dispatch can use up to 100 Basic

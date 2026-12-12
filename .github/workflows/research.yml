@@ -22,7 +22,7 @@ jobs:
   discovery:
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.discovery &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/tavily-discovery') &&
+      github.ref == 'refs/heads/main' &&
       github.run_attempt == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 15
