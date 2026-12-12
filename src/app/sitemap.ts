@@ -2,13 +2,29 @@ import type { MetadataRoute } from "next";
 import { fetchPlayableRecordIds } from "@/lib/db";
 import { LIVE_SITE, absoluteUrl } from "@/lib/seo";
 
-// Rebuilt hourly from the database. One sitemap holds up to 50,000 links; if the crate
-// grows past that, split it with generateSitemaps (see docs/NOTES.md).
+// Google reads up to 50,000 links per sitemap file. /sitemap.xml is an index that points to
+// numbered files (/sitemap/0.xml, /sitemap/1.xml...), each holding this many records.
+const RECORDS_PER_SITEMAP = 40000;
+const MAIN_PAGES = ["/", "/credits", "/privacy"];
+
+// Rebuilt hourly from the database.
 export const revalidate = 3600;
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export async function generateSitemaps() {
+  if (!LIVE_SITE) return [{ id: 0 }];
+  const ids = await fetchPlayableRecordIds();
+  const count = Math.max(1, Math.ceil(ids.length / RECORDS_PER_SITEMAP));
+  return Array.from({ length: count }, (_, id) => ({ id }));
+}
+
+export default async function sitemap({ id }: { id: number }): Promise<MetadataRoute.Sitemap> {
   if (!LIVE_SITE) return [];
-  const pages = ["/", "/credits", "/privacy"].map((path) => ({ url: absoluteUrl(path) }));
-  const records = (await fetchPlayableRecordIds()).map((id) => ({ url: absoluteUrl(`/r/${id}`) }));
-  return [...pages, ...records];
+  const index = Number(id);
+  const ids = await fetchPlayableRecordIds();
+  const records = ids.slice(index * RECORDS_PER_SITEMAP, (index + 1) * RECORDS_PER_SITEMAP);
+  const pages = index === 0 ? MAIN_PAGES.map((path) => absoluteUrl(path)) : [];
+  return [
+    ...pages.map((url) => ({ url })),
+    ...records.map((recordId) => ({ url: absoluteUrl(`/r/${recordId}`) })),
+  ];
 }
