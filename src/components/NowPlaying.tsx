@@ -4,6 +4,7 @@
 
 import { useRef, useState } from "react";
 import { camelotLabel, keyName } from "@/lib/music";
+import { artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import { availablePresets, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
 import { sourceNote } from "@/lib/sources";
@@ -147,7 +148,16 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn,
       <div>
         <div className="now">Now spinning</div>
         <div className="title">{r.title}</div>
-        <div className="artist">{r.artist}</div>
+        {/* Artist and label link to their pages, in a new tab so the dig keeps playing here. */}
+        <div className="artist">
+          {isGenericArtist(r.artist) ? (
+            r.artist
+          ) : (
+            <a href={artistPath(r.artist)} target="_blank" rel="noopener" className="name-link" title={`All records by ${r.artist} (new tab)`}>
+              {r.artist}
+            </a>
+          )}
+        </div>
         <div className="meta">
           {r.isCover && <span className="pill cover" title="A cover of someone else's song">Cover</span>}
           {r.year > 0 && <span className="pill">{r.year}</span>}
@@ -156,7 +166,13 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn,
             <span className="pill" key={s}>{s}</span>
           ))}
           <span className="pill">{r.region}</span>
-          <span className="pill">{r.label}</span>
+          {isGenericLabel(r.label) ? (
+            <span className="pill">{r.label}</span>
+          ) : (
+            <a className="pill name-link" href={labelPath(r.label)} target="_blank" rel="noopener" title={`All records on ${r.label} (new tab)`}>
+              {r.label}
+            </a>
+          )}
           {r.themes.map((t) => (
             <span className="pill theme" key={t}>{t}</span>
           ))}
