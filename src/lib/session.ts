@@ -31,15 +31,8 @@ export function tokenExpired(token: string | undefined | null): boolean {
   return !claims || claims.exp * 1000 < Date.now() + 60_000;
 }
 
-/** Pages anyone can open without an account. Everything else needs sign-in. */
-export function isPublicPath(pathname: string): boolean {
-  return (
-    pathname === "/login" ||
-    pathname === "/signup" ||
-    pathname === "/forgot" ||
-    pathname === "/credits" ||
-    pathname === "/privacy" ||
-    pathname.startsWith("/auth/") ||
-    pathname.startsWith("/api/auth/")
-  );
+/** Pages and APIs that still need an account (personal features and owner tools). Everything else is public. */
+export function needsAccount(pathname: string): boolean {
+  const personal = ["/account", "/admin", "/api/favorites", "/api/history", "/api/account", "/api/suggestions"];
+  return personal.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

@@ -24,8 +24,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - `src/app/api/dig/route.ts` (next page of matches), `src/app/api/records/route.ts` (favorites by id) and
   `src/app/api/history/route.ts` (History: list, add a play, clear).
 - **Accounts** (Supabase Auth over its REST API, no client library):
-  - `src/middleware.ts`: **every page needs sign-in** except /login, /signup, /forgot, /auth/*, /credits, /privacy
-    (`isPublicPath` in `src/lib/session.ts`). Refreshes the session when the access token expires; API calls get 401.
+  - `src/middleware.ts`: only personal paths need sign-in (`needsAccount` in `src/lib/session.ts`): /account, /admin,
+    /api/favorites, /api/history, /api/account, /api/suggestions. Everything else (the crate, /r/[id], login pages)
+    is public. Refreshes the session when the access token expires; protected API calls get 401.
   - Session = two httpOnly cookies, `tc_at` (access, ~1 h) and `tc_rt` (refresh, 30 days).
   - `src/lib/auth.ts`: Auth calls (`authCall`), cookies, `currentUser()`, and `userRest()` (database calls as the
     user, so row rules apply). The middleware only checks the token's expiry; real identity is checked by Supabase
@@ -42,9 +43,15 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
     emails project team members. Supabase URL config: Site URL https://tabcrate.vercel.app, redirect URLs for it and
     `https://*-tabcrate.vercel.app/**` (test builds).
 - `src/lib/music.ts`: key names, Camelot wheel, key colours, compatible keys.
+- `src/lib/urlState.ts`: the dig state (section, order, shuffle seed, filters) as plain-named URL parameters, for
+  shareable links. Pure; tested by `src/lib/test-url.ts` (`npx tsx src/lib/test-url.ts`).
+- `src/lib/sources.ts`: plain names for where BPM/key values came from (shared by the digger and the record page).
 - `src/lib/types.ts`: data shapes (`DigRecord`, `FilterState`...).
 - `src/components/`: one piece of the page per file: `Digger` (state + wiring), `Header`, `FilterRail`,
-  `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`.
+  `NowPlaying`, `Turntable`, `Player`, `ClearancePanel`, `QueueList`, `LoginPrompt` (the closable first-visit
+  log-in offer).
+- `src/app/r/[id]/page.tsx`: public page for one record (what shared links open). `src/app/robots.ts` keeps the
+  whole site out of search engines.
 - `src/app/globals.css`: all styling; colours are CSS variables at the top.
 - `src/app/credits/page.tsx`: data credits. List every data source we use. Keep GetSongBPM attribution public.
 - `src/lib/test-query.ts`: query-builder checks. Run `npx tsx src/lib/test-query.ts`.
@@ -152,10 +159,20 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   should play without any video.
 - "⚑ Report a problem" link under each record (email with the record's id, YouTube and Discogs links filled in)
   and in the footer; address = `SITE.reportEmail` (tabcrate@gmail.com), helper in `src/lib/report.ts`.
-- **An account is required to use the site** (owner's decision, Dec 3). Email must be confirmed before logging in.
-  Sign-up has an unticked "Email me TabCrate updates and offers" box; consent is stored for future update emails
-  (not sent yet; every such email must include an unsubscribe link). /privacy explains what's kept.
-- Favorites button sits top right, next to Account. Favorites are saved to the account.
+- **The site is public** (owner's decision, Dec 12; it replaces "an account is required" from Dec 3). Anyone can
+  dig without an account; a log-in popup shows on the first visit and can be closed (remembered in the browser).
+  Favorites, History, BPM/key suggestions, Account and Admin still need an account (`needsAccount` in
+  `src/lib/session.ts`). Email must be confirmed before logging in. Sign-up has an unticked "Email me TabCrate
+  updates and offers" box; consent is stored for future update emails (not sent yet; every such email must include
+  an unsubscribe link). /privacy explains what's kept.
+- **Shareable digs** (Dec 12): section, order, shuffle seed and filters live in the address bar as plain-named
+  parameters (`?genre=House&not-era=1990&bpm-from=90&half-double=1`). Defaults are left out and junk values are
+  dropped. "Share this dig" copies the link; opening it restores the same dig and order.
+- **Record pages** (Dec 12): `/r/[id]` is a public page per record (player, BPM/key and sources, clearance,
+  samples, "more like this" links into the digger). No account needed; "Copy link" on the deck copies it.
+- **No search engines for now** (Dec 12): `robots: { index: false }` in the layout plus `src/app/robots.ts`
+  (disallow all). Flip both when the owner wants the site indexed.
+- Favorites button sits top right, next to Account (or Log in when signed out). Favorites are saved to the account.
 - Clearance: folded "Clearing this sample" panel that lists **who to contact**, with **✉ Email** buttons that open
   an email already addressed to that company (plus "Email all" per side), subject "Sample clearance: <title> – <artist>
   (<year>)" and the record's details at the bottom; the producer writes the message (no form, no

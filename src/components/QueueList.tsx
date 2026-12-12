@@ -23,11 +23,14 @@ interface Props {
   onPick: (r: DigRecord) => void;
   /** Clears the whole history (asked to confirm first). */
   onClearHistory: () => void;
+  /** Copies the current dig's link (the button says "Link copied ✓" for a moment after). */
+  onShare: () => void;
+  shareLabel: string;
   /** A short message above the list, e.g. which preset is applied, with an optional action. */
   notice?: { text: string; action?: { label: string; onClick: () => void } } | null;
 }
 
-export default function QueueList({ view, onView, items, countText, emptyText, favorites, sort, onSort, onPick, onClearHistory, notice }: Props) {
+export default function QueueList({ view, onView, items, countText, emptyText, favorites, sort, onSort, onPick, onClearHistory, onShare, shareLabel, notice }: Props) {
   const [confirming, setConfirming] = useState(false);
   return (
     <>
@@ -53,11 +56,14 @@ export default function QueueList({ view, onView, items, countText, emptyText, f
               <button className="btn ghost" disabled={!items.length} onClick={() => setConfirming(true)}>Clear history</button>
             )
           ) : (
-            <select aria-label="Order" value={sort} onChange={(e) => onSort(e.target.value as SortId)}>
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.id} value={o.id}>{o.label}</option>
-              ))}
-            </select>
+            <>
+              <button className="btn ghost" onClick={onShare}>{shareLabel}</button>
+              <select aria-label="Order" value={sort} onChange={(e) => onSort(e.target.value as SortId)}>
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>{o.label}</option>
+                ))}
+              </select>
+            </>
           )}
         </div>
       </div>

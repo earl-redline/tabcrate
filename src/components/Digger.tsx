@@ -6,16 +6,19 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FETCH_SIZE, QUEUE_SIZE, SITE } from "@/config/site";
-import { emptyFilters, presetFor, type PresetId } from "@/lib/query";
+import { presetFor, type PresetId } from "@/lib/query";
 import { reportLink } from "@/lib/report";
 import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
+import { digStateToQuery, paramsToDigState, type DigState } from "@/lib/urlState";
 import FilterRail from "./FilterRail";
 import Header from "./Header";
+import LoginPrompt from "./LoginPrompt";
 import NowPlaying from "./NowPlaying";
 import QueueList, { type ListView } from "./QueueList";
 
 const FAVORITES_KEY = "tabcrate-favorites"; // old browser-only favorites, moved to the account on first visit
 const HISTORY_SIZE = 500; // the database keeps the same number (play_history_trim)
+const PROMPT_KEY = "tabcrate-login-prompt"; // the first-visit log-in offer was closed
 
 const PRESET_NAMES: Record<PresetId, string> = { artist: "More from this artist", label: "More from this label", like: "More like this" };
 
@@ -27,13 +30,15 @@ interface Notice {
 interface Props {
   options: FilterOptions;
   startupError: string | null;
+  /** Section, order, shuffle and filters read from the URL (a shared link opens the same dig). */
+  initial: DigState;
 }
 
-export default function Digger({ options, startupError }: Props) {
-  const [section, setSection] = useState<SectionId>("music");
-  const [filters, setFilters] = useState<FilterState>(emptyFilters);
-  const [sort, setSort] = useState<SortId>("random");
-  const [seed, setSeed] = useState(0.5);
+export default function Digger({ options, startupError, initial }: Props) {
+  const [section, setSection] = useState<SectionId>(initial.section);
+  const [filters, setFilters] = useState<FilterState>(initial.filters);
+  const [sort, setSort] = useState<SortId>(initial.sort);
+  const [seed, setSeed] = useState(initial.seed);
 
   const [queue, setQueue] = useState<DigRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -51,6 +56,10 @@ export default function Digger({ options, startupError }: Props) {
   const [history, setHistory] = useState<DigRecord[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [accountChecked, setAccountChecked] = useState(false);
+  const [promptOpen, setPromptOpen] = useState(false);
+  const [shareLabel, setShareLabel] = useState("Share this dig");
 
   const requestId = useRef(0);
   const currentRef = useRef<DigRecord | null>(null);
@@ -58,10 +67,49 @@ export default function Digger({ options, startupError }: Props) {
   // Set by a "More like this" preset: when its first page arrives, dig from it (or say nothing matched).
   const pendingPreset = useRef<{ name: string; skipped: string[]; undo: () => void } | null>(null);
 
-  // Browser-only setup: a random shuffle seed, and favorites from the account
+  // Who's here? /api/account answers 401 for visitors without an account, so the site works for them too.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/account", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!alive) return;
+        setSignedIn(data?.ok === true);
+        setAccountChecked(true);
+      })
+      .catch(() => {
+        if (alive) setAccountChecked(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // First visit without an account: offer to log in, once. Closing it keeps the site fully usable.
+  useEffect(() => {
+    if (!accountChecked || signedIn) return;
+    try {
+      if (localStorage.getItem(PROMPT_KEY)) return;
+    } catch {
+      /* storage unavailable: show it anyway */
+    }
+    setPromptOpen(true);
+  }, [accountChecked, signedIn]);
+
+  const closePrompt = () => {
+    setPromptOpen(false);
+    try {
+      localStorage.setItem(PROMPT_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  };
+  const needAccount = () => setPromptOpen(true);
+
+  // Favorites from the account, once we know there is one
   // (moving any favorites saved in this browser before accounts existed).
   useEffect(() => {
-    setSeed(Math.random());
+    if (!signedIn) return;
     (async () => {
       let ids: string[] = [];
       try {
@@ -89,7 +137,36 @@ export default function Digger({ options, startupError }: Props) {
       }
       setFavorites(ids);
     })();
-  }, []);
+  }, [signedIn]);
+
+  // Keep the address bar matching the dig, so any dig can be shared or bookmarked.
+  useEffect(() => {
+    const q = digStateToQuery({ section, sort, seed, filters });
+    window.history.replaceState(null, "", q ? `/?${q}` : "/");
+  }, [section, sort, seed, filters]);
+
+  // A shared link, or the browser's Back/Forward: read the state back from the URL.
+  useEffect(() => {
+    const onPop = () => {
+      const next = paramsToDigState(new URLSearchParams(window.location.search), seed);
+      setSection(next.section);
+      setSort(next.sort);
+      setSeed(next.seed);
+      setFilters(next.filters);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [seed]);
+
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareLabel("Link copied ✓");
+    } catch {
+      setShareLabel("Couldn't copy");
+    }
+    setTimeout(() => setShareLabel("Share this dig"), 1600);
+  };
 
   const fetchPage = useCallback(
     async (offset: number) => {
@@ -236,12 +313,14 @@ export default function Digger({ options, startupError }: Props) {
   };
 
   // A record started playing: save it to History (the database merges a repeat and keeps the last 500).
+  // Without an account there is nowhere to save it, so it's skipped quietly.
   const logPlay = useCallback((r: DigRecord) => {
+    if (!signedIn) return;
     setHistory((h) => (h[0]?.id === r.id ? h : [r, ...h].slice(0, HISTORY_SIZE)));
     fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) }).catch(() => {
       /* not saved this time; digging carries on */
     });
-  }, []);
+  }, [signedIn]);
 
   const clearHistory = async () => {
     try {
@@ -256,7 +335,7 @@ export default function Digger({ options, startupError }: Props) {
 
   // Load History from the account each time the list is opened.
   useEffect(() => {
-    if (view !== "history") return;
+    if (view !== "history" || !signedIn) return;
     fetch("/api/history")
       .then((r) => r.json())
       .then((b) => {
@@ -265,7 +344,7 @@ export default function Digger({ options, startupError }: Props) {
         setHistoryError(null);
       })
       .catch(() => setHistoryError("Couldn't load your history. Try again in a moment."));
-  }, [view]);
+  }, [view, signedIn]);
 
   // "More from this artist / label" and "More like this": replace the filters with the preset (shown in the
   // rail, so it can be tweaked or cleared), then dig from the new queue when it arrives.
@@ -292,6 +371,10 @@ export default function Digger({ options, startupError }: Props) {
 
   const toggleFavorite = async () => {
     if (!current) return;
+    if (!signedIn) {
+      needAccount();
+      return;
+    }
     const id = current.id;
     const adding = !favorites.includes(id);
     setFavorites((prev) => (adding ? [id, ...prev.filter((x) => x !== id)] : prev.filter((x) => x !== id)));
@@ -336,6 +419,15 @@ export default function Digger({ options, startupError }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [dig]);
 
+  // Favorites and History live in the account: offer to log in instead of opening an empty list.
+  const changeView = (v: ListView) => {
+    if ((v === "favorites" || v === "history") && !signedIn) {
+      needAccount();
+      return;
+    }
+    setView(v);
+  };
+
   const favSet = new Set(favorites);
   const noun = { music: "records", wild: "records and voice clips", talk: "voice records" }[section];
   const shown = view === "favorites" ? favoriteRecords : view === "history" ? history : queue.slice(0, QUEUE_SIZE);
@@ -367,7 +459,12 @@ export default function Digger({ options, startupError }: Props) {
     <>
       <Header
         favoriteCount={favorites.length}
+        signedIn={signedIn}
         onFavorites={() => {
+          if (!signedIn) {
+            needAccount();
+            return;
+          }
           setView("favorites");
           document.getElementById("list-top")?.scrollIntoView({ behavior: "smooth" });
         }}
@@ -381,6 +478,8 @@ export default function Digger({ options, startupError }: Props) {
             record={current}
             isFavorite={!!current && favSet.has(current.id)}
             canGoBack={!!previous}
+            signedIn={signedIn}
+            onNeedAccount={needAccount}
             onDig={dig}
             onBack={back}
             onToggleFavorite={toggleFavorite}
@@ -389,7 +488,7 @@ export default function Digger({ options, startupError }: Props) {
           />
           <QueueList
             view={view}
-            onView={setView}
+            onView={changeView}
             items={shown}
             countText={countText}
             emptyText={emptyText}
@@ -398,6 +497,8 @@ export default function Digger({ options, startupError }: Props) {
             onSort={changeSort}
             onPick={view === "history" ? playFromHistory : pick}
             onClearHistory={clearHistory}
+            onShare={share}
+            shareLabel={shareLabel}
             notice={notice}
           />
         </main>
@@ -407,6 +508,7 @@ export default function Digger({ options, startupError }: Props) {
         <Link href="/credits">Data credits</Link>
         <a href={reportLink()}>Report a problem ({SITE.reportEmail})</a>
       </footer>
+      <LoginPrompt open={promptOpen} onClose={closePrompt} />
     </>
   );
 }

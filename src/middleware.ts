@@ -1,11 +1,11 @@
-// Everything except the sign-in pages (and credits/privacy) needs an account.
+// The crate is public; only personal pages and account APIs need an account.
 // Keeps the session fresh: when the access token runs out, the refresh token gets a new one.
 import { NextResponse, type NextRequest } from "next/server";
-import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_MAX_AGE, isPublicPath, tokenExpired } from "@/lib/session";
+import { ACCESS_COOKIE, REFRESH_COOKIE, REFRESH_MAX_AGE, needsAccount, tokenExpired } from "@/lib/session";
 
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
-  if (isPublicPath(pathname)) return NextResponse.next();
+  if (!needsAccount(pathname)) return NextResponse.next();
 
   const access = req.cookies.get(ACCESS_COOKIE)?.value;
   if (access && !tokenExpired(access)) return NextResponse.next();

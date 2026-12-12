@@ -1,7 +1,7 @@
 import AuthCard from "@/components/auth/AuthCard";
 import LinkLanding from "@/components/auth/LinkLanding";
 
-export const metadata = { title: "Confirming your email · TabCrate Dig" };
+export const metadata = { title: "Confirming your email" };
 
 export default function ConfirmedPage() {
   return (

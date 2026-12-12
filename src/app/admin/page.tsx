@@ -6,7 +6,7 @@ import AdminReview from "@/components/AdminReview";
 import { currentUser, userRest } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Music coverage · TabCrate Dig" };
+export const metadata = { title: "Music coverage" };
 
 async function countDialogue(token: string): Promise<number | null> {
   try {
