@@ -4,6 +4,10 @@ on:
     - cron: '37 5 * * *'
   workflow_dispatch:
     inputs:
+      discovery:
+        type: boolean
+        description: Only count result hosts (up to 100 free Basic searches, overrides Pilot)
+        default: false
       pilot:
         type: boolean
         description: Read-only pilot on 100 missing BPM tracks
@@ -15,8 +19,29 @@ concurrency:
   group: tabcrate-music-research
   cancel-in-progress: false
 jobs:
+  discovery:
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.discovery &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Count search hosts only
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python -u loader/discover_sources.py
   research:
     if: >-
+      (inputs.discovery != true) &&
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.pilot && vars.TAVILY_PILOT == 'true') ||
        (!inputs.pilot && vars.TAVILY_QUEUE == 'true' && vars.RESEARCH_ENABLED == 'true' &&

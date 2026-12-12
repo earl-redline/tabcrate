@@ -272,6 +272,19 @@ The SQL starts paused. The trigger queues new missing music fields even while pa
 making external calls. The first worker scan picks up existing gaps. The UI can be deployed
 before migration and displays an installation message in that case.
 
+### Optional source discovery before approving publishers
+
+Actions → Music research → Run workflow on main → select Only count result hosts. This manual
+option overrides Pilot and runs independently of the paused queue and research switches.
+Use only with approval to share artist and title, a free account with billing disabled and
+the three repository secrets listed below. Each fresh dispatch can use up to 100 Basic
+credits. Never repeat a partial run without reviewing the attempted count and budget.
+The script checks Tavily usage first, reads up to 100 missing-BPM music rows in dig order,
+skips ambiguous and duplicate queries, and counts each host once per completed search
+across five results (www folded). Only host counts and totals appear in public logs.
+No page visits, evidence extraction, cache writes or source approvals. Frequency measures
+search visibility only. Check publisher terms and recording matches separately.
+
 ### Owner checklist
 
 1. Review this branch. Merge the PR into main yourself when ready. Keep all activation switches off.
