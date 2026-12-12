@@ -1,7 +1,7 @@
 import AuthCard from "@/components/auth/AuthCard";
 import LinkLanding from "@/components/auth/LinkLanding";
 
-export const metadata = { title: "Set a new password · TabCrate Dig" };
+export const metadata = { title: "Set a new password" };
 
 export default function ResetPage() {
   return (

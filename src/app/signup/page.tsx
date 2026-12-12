@@ -2,7 +2,7 @@ import Link from "next/link";
 import AuthCard from "@/components/auth/AuthCard";
 import SignupForm from "@/components/auth/SignupForm";
 
-export const metadata = { title: "Create an account · TabCrate Dig" };
+export const metadata = { title: "Create an account" };
 
 export default function SignupPage() {
   return (

@@ -1,7 +1,7 @@
 import AuthCard from "@/components/auth/AuthCard";
 import AccountPanel from "@/components/auth/AccountPanel";
 
-export const metadata = { title: "Your account · TabCrate Dig" };
+export const metadata = { title: "Your account" };
 
 export default function AccountPage() {
   return (

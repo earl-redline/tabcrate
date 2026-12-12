@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SITE } from "@/config/site";
 
-export const metadata = { title: "Privacy · TabCrate Dig" };
+export const metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
