@@ -21,8 +21,11 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - `src/lib/query.ts`: turns filters into a Supabase REST query (pure, tested). Groups stack (AND); options within
   a group widen (OR). Shuffle = random `dig_order` column from a random seed, wrapping around.
 - `src/lib/db.ts`: server-only database access (records page, records by id, filter options, contact lookup).
-- `src/app/api/dig/route.ts` (next page of matches), `src/app/api/records/route.ts` (favorites by id) and
-  `src/app/api/history/route.ts` (History: list, add a play, clear).
+  Bulk/list fetches strip rights-holder emails (`withoutHolderEmails`, tested by `src/lib/test-clearance-emails.ts`);
+  only the single-record fetch (`fetchRecordById`) keeps them.
+- `src/app/api/dig/route.ts` (next page of matches), `src/app/api/records/route.ts` (favorites by id),
+  `src/app/api/records/[id]/clearance/route.ts` (one record's holder contacts, fetched by the home panel when
+  expanded) and `src/app/api/history/route.ts` (History: list, add a play, clear).
 - **Accounts** (Supabase Auth over its REST API, no client library):
   - `src/middleware.ts`: only personal paths need sign-in (`needsAccount` in `src/lib/session.ts`): /account, /admin,
     /api/favorites, /api/history, /api/account, /api/suggestions. Everything else (the crate, /r/[id], login pages)
@@ -255,7 +258,10 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   company's Discogs page, keeping only the company's own site (a name word in the web address), its social pages,
   or an official registry (`is_contact_site` in loader/common.py); reference/history pages are dropped. Songwriters
   come from the matching track's credits when available. Anything not found shows "Not available". Never guess an address. Never imply a sample
-  is cleared; say it's not legal advice.
+  is cleared; say it's not legal advice. Holder **emails are not in bulk payloads** (`/api/dig`, `/api/records`, list
+  pages; anti-bulk-scrape, not secrecy): the home panel (`ClearancePanel` with `lazyEmails`, in `NowPlaying`) fetches
+  one record's contacts from `/api/records/[id]/clearance` only when first expanded, while `/r/[id]` keeps its
+  server-rendered mailto links from `fetchRecordById`.
 - Unknown BPM/key shows "?" and is never invented.
 - **Suggest a BPM/key correction** (`SuggestFix.tsx`, under the BPM/key boxes, music only): signed-in users send a BPM
   and/or key (+ optional note) to `public.bpm_key_suggestions` (status pending; one pending per user per record).
