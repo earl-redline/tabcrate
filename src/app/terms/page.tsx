@@ -76,6 +76,14 @@ export default function TermsPage() {
         you find at your own risk.
       </p>
 
+      <h2>If you own the rights to a record</h2>
+      <p>
+        If a recording, video or listing on Dig is yours and you want it removed, email{" "}
+        <a href="mailto:TabCrateSupport@gmail.com">TabCrateSupport@gmail.com</a> with the record&apos;s link on Dig, what
+        you own, and how we can reach you. We&apos;ll look into it and can hide the record from Dig. Videos that play
+        through YouTube can also be reported to YouTube directly.
+      </p>
+
       <h2>Contact</h2>
       <p>
         Questions about these terms: <a href={`mailto:${SITE.reportEmail}`}>{SITE.reportEmail}</a>. See also our{" "}
