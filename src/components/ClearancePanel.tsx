@@ -1,7 +1,13 @@
+"use client";
+
 // "Clearing this sample": who to contact about the recording and the song.
 // Names and contact details come from Discogs credits; anything not found shows "Not available".
+// Bulk payloads (dig/favorites) carry no holder emails: on the home digger (lazyEmails) this panel
+// fetches one record's contacts from /api/records/[id]/clearance only when first expanded. The
+// record page passes lazyEmails=false (default) with the full server-fetched record, so its mailto
+// links render server-side as before.
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { clearanceLink } from "@/lib/report";
 import type { DigRecord, RightsHolder } from "@/lib/types";
 import { licenseInfo } from "@/lib/licenses";
@@ -108,8 +114,35 @@ function LicenseBox({ record }: { record: DigRecord }) {
   );
 }
 
-export default function ClearancePanel({ record }: { record: DigRecord }) {
+export default function ClearancePanel({ record, lazyEmails = false }: { record: DigRecord; lazyEmails?: boolean }) {
+  const [masterRights, setMasterRights] = useState(record.masterRights);
+  const [publishingRights, setPublishingRights] = useState(record.publishingRights);
+  const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const fetchedRef = useRef(false);
+
   if (record.licenseUrl) return <LicenseBox record={record} />;
+
+  const loadContacts = () => {
+    if (!lazyEmails || fetchedRef.current) return;
+    fetchedRef.current = true;
+    setLoading(true);
+    setLoadFailed(false);
+    fetch(`/api/records/${record.id}/clearance`)
+      .then((res) => {
+        if (!res.ok) throw new Error("clearance lookup failed");
+        return res.json() as Promise<{ masterRights: RightsHolder[]; publishingRights: RightsHolder[] }>;
+      })
+      .then((data) => {
+        setMasterRights(data.masterRights);
+        setPublishingRights(data.publishingRights);
+      })
+      .catch(() => {
+        fetchedRef.current = false;
+        setLoadFailed(true);
+      })
+      .finally(() => setLoading(false));
+  };
   const talk = record.kind === "talk";
   const discogsUrl = record.discogsReleaseId ? `https://www.discogs.com/release/${record.discogsReleaseId}` : null;
   const writers = record.writers.length ? (
@@ -119,16 +152,23 @@ export default function ClearancePanel({ record }: { record: DigRecord }) {
   ) : null;
 
   return (
-    <details className="clear-box">
+    <details className="clear-box" onToggle={(e) => { if (e.currentTarget.open) loadContacts(); }}>
       <summary>Clearing this sample</summary>
       <p className="tag">
         Releasing music with a sample usually needs permission from both sides below. These are the companies and
         people credited on the release; rights often change hands, so confirm with them directly. Email buttons open
         a message addressed to them with this record&apos;s details; you write the request. Not legal advice.
       </p>
+      {loading && <p className="tag">Loading contact details…</p>}
+      {loadFailed && (
+        <p className="tag">
+          Couldn&apos;t load the contact emails here. <a href={`/r/${record.id}`}>Open the record page</a> to see the
+          clearance contacts. Not legal advice.
+        </p>
+      )}
       <div className="rights">
-        <Side title={talk ? "Recording" : "Recording (master)"} holders={record.masterRights} record={record} />
-        <Side title={talk ? "Words and performance" : "Song (publishing)"} holders={record.publishingRights} record={record} extra={writers} />
+        <Side title={talk ? "Recording" : "Recording (master)"} holders={masterRights} record={record} />
+        <Side title={talk ? "Words and performance" : "Song (publishing)"} holders={publishingRights} record={record} extra={writers} />
       </div>
       {discogsUrl && (
         <p className="tag" style={{ marginBottom: 14 }}>

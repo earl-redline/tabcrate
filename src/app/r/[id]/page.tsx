@@ -9,7 +9,7 @@ import ClearancePanel from "@/components/ClearancePanel";
 import { cratesForRecord } from "@/config/crates";
 import { artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import PageView from "@/components/PageView";
-import { dbConfigured, fetchByIds } from "@/lib/db";
+import { dbConfigured, fetchRecordById } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
 import { availablePresets, presetFor, type PresetId } from "@/lib/query";
 import { absoluteUrl, robotsFor } from "@/lib/seo";
@@ -27,8 +27,8 @@ const PRESET_LABELS: Record<PresetId, string> = {
 
 async function getRecord(id: string): Promise<DigRecord | null> {
   if (!dbConfigured()) return null;
-  const [r] = await fetchByIds([id]);
-  return r ?? null;
+  // Single-record fetch: keeps rights-holder emails for the server-rendered clearance panel.
+  return fetchRecordById(id);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {

@@ -241,7 +241,7 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn,
             </p>
           </div>
         )}
-        <ClearancePanel record={r} />
+        <ClearancePanel key={r.id} record={r} lazyEmails />
       </div>
     </section>
   );

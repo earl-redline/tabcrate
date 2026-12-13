@@ -121,6 +121,21 @@ async function hydrate(rows: Row[]): Promise<DigRecord[]> {
 }
 
 /**
+ * Rights-holder emails are removed from bulk payloads (dig pages, favorites lists, list pages) so
+ * they can't be harvested in bulk. This is anti-bulk-scrape, not secrecy: the single-record page
+ * keeps its server-rendered mailto links (fetchRecordById), and the home clearance panel fetches
+ * one record's contacts on demand when expanded (/api/records/[id]/clearance).
+ */
+export function withoutHolderEmails(record: DigRecord): DigRecord {
+  const strip = (holders: RightsHolder[]): RightsHolder[] => holders.map((h) => ({ ...h, emails: [] }));
+  return { ...record, masterRights: strip(record.masterRights), publishingRights: strip(record.publishingRights) };
+}
+
+async function hydrateNoEmails(rows: Row[]): Promise<DigRecord[]> {
+  return (await hydrate(rows)).map(withoutHolderEmails);
+}
+
+/**
  * One page of matching records. Shuffle starts at a random point (seed) in the random
  * dig_order column and wraps around, so every dig session gets a different order.
  */
@@ -142,7 +157,7 @@ export async function fetchDig(opts: {
 
   if (opts.sort !== "random") {
     const { data, total } = await page([], opts.offset, opts.limit);
-    return { total: total ?? 0, items: await hydrate(data as Row[]) };
+    return { total: total ?? 0, items: await hydrateNoEmails(data as Row[]) };
   }
 
   const seed = Math.min(Math.max(opts.seed, 0), 1);
@@ -153,17 +168,28 @@ export async function fetchDig(opts: {
     const offset2 = Math.max(0, opts.offset - afterSeed);
     const second = await page([["dig_order", `lt.${seed}`]], offset2, opts.limit - rows.length);
     rows = rows.concat(second.data as Row[]);
-    return { total: afterSeed + (second.total ?? 0), items: await hydrate(rows) };
+    return { total: afterSeed + (second.total ?? 0), items: await hydrateNoEmails(rows) };
   }
   const { total: beforeSeed } = await rest("records", [["select", "id"], ...base, ["dig_order", `lt.${seed}`], ["limit", "1"]], { count: true, cache: "no-store" });
-  return { total: afterSeed + (beforeSeed ?? 0), items: await hydrate(rows) };
+  return { total: afterSeed + (beforeSeed ?? 0), items: await hydrateNoEmails(rows) };
 }
 
 export async function fetchByIds(ids: string[]): Promise<DigRecord[]> {
   const clean = ids.filter((i) => /^\d+$/.test(i)).slice(0, 200);
   if (!clean.length) return [];
   const { data } = await rest("records", [["select", COLUMNS], ["id", `in.(${clean.join(",")})`]], { cache: "no-store" });
-  return hydrate(data as Row[]);
+  return hydrateNoEmails(data as Row[]);
+}
+
+/**
+ * One record, with rights-holder emails included. Only for the single-record page (/r/[id]) and
+ * its on-demand clearance lookup — bulk/list fetches use hydrateNoEmails instead.
+ */
+export async function fetchRecordById(id: string): Promise<DigRecord | null> {
+  if (!/^\d+$/.test(id)) return null;
+  const { data } = await rest("records", [["select", COLUMNS], ["id", `eq.${id}`], ["limit", "1"]], { cache: "no-store" });
+  const rows = await hydrate(data as Row[]);
+  return rows[0] ?? null;
 }
 
 /** Ids of records that have something to play (YouTube or Internet Archive audio), for the sitemap. */
@@ -228,7 +254,7 @@ export async function fetchPublicDomain(q: PublicDomainQuery): Promise<{ total: 
   if (q.upTo1926) params.push(["year", "lte.1926"], ["year", "gt.0"]);
   params.push(["order", "created_at.desc,id.desc"], ["offset", String((q.page - 1) * q.perPage)], ["limit", String(q.perPage)]);
   const { data, total } = await rest("records", params, { count: true, next: { revalidate: 600 } } as RequestInit & { count: boolean });
-  return { total: total ?? 0, items: await hydrate(data as Row[]) };
+  return { total: total ?? 0, items: await hydrateNoEmails(data as Row[]) };
 }
 
 
@@ -262,7 +288,7 @@ export async function fetchByNames(column: NameColumn, names: string[], limit = 
     ["order", "year.asc.nullslast,id.asc"],
     ["limit", String(limit)],
   ], { count: true, next: { revalidate: 3600 } } as RequestInit & { count: boolean });
-  return { total: total ?? 0, items: await hydrate(data as Row[]) };
+  return { total: total ?? 0, items: await hydrateNoEmails(data as Row[]) };
 }
 
 /** How many records each artist and label has (for the sitemap). Pages through the whole crate. */
