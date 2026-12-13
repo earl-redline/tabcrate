@@ -417,18 +417,40 @@ export default function Digger({ options, startupError, initial }: Props) {
       .catch(() => setFavoriteRecords([]));
   }, [view, favorites]);
 
-  // Space bar digs (unless you're typing or on a control).
+  // Keyboard shortcuts: Space digs, B goes back, F favorites, S jumps to the filters, ? shows the list.
+  // Ignored while typing in a box (and with Ctrl/Cmd/Alt held, so browser shortcuts still work).
+  const [showKeys, setShowKeys] = useState(false);
+  const keyActions = useRef({ dig, back, toggleFavorite });
+  keyActions.current = { dig, back, toggleFavorite };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      if (e.key === " " && !target.closest("input,button,select,a,summary,textarea")) {
+      if (target.closest("input,select,textarea,[contenteditable='true']")) return;
+      const a = keyActions.current;
+      if (e.key === " ") {
+        if (target.closest("button,a,summary")) return; // Space presses the focused button instead
         e.preventDefault();
-        dig();
+        a.dig();
+      } else if (e.key === "b" || e.key === "B") {
+        a.back();
+      } else if (e.key === "f" || e.key === "F") {
+        a.toggleFavorite();
+      } else if (e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        setFiltersOpen(true);
+        const rail = document.querySelector<HTMLElement>(".rail");
+        rail?.scrollIntoView({ behavior: "smooth", block: "start" });
+        rail?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
+      } else if (e.key === "?") {
+        setShowKeys((v) => !v);
+      } else if (e.key === "Escape") {
+        setShowKeys(false);
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dig]);
+  }, []);
 
   // Esc closes the filter drawer on mobile.
   useEffect(() => {
@@ -525,6 +547,19 @@ export default function Digger({ options, startupError, initial }: Props) {
         </main>
       </div>
       <LoginPrompt open={promptOpen} onClose={closePrompt} />
+      {showKeys && (
+        <div className="keys-help" role="dialog" aria-label="Keyboard shortcuts">
+          <b>Keyboard shortcuts</b>
+          <ul>
+            <li><kbd>Space</kbd> Dig</li>
+            <li><kbd>B</kbd> Back to the last record</li>
+            <li><kbd>F</kbd> Favorite / unfavorite</li>
+            <li><kbd>S</kbd> Jump to the filters</li>
+            <li><kbd>?</kbd> Show or hide this list</li>
+          </ul>
+          <button type="button" className="btn ghost" onClick={() => setShowKeys(false)}>Close</button>
+        </div>
+      )}
     </>
   );
 }

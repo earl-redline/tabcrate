@@ -130,8 +130,8 @@ export default function NowPlaying({ record: r, isFavorite, canGoBack, signedIn,
           <div className="now sticker">Nothing spinning yet</div>
           <div className="title">Set your filters, then dig.</div>
           <p className="tag">
-            Filters stack: pick a genre, major or minor, a key and a BPM range together, or use any one alone. The
-            space bar digs too.
+            Filters stack: pick a genre, major or minor, a key and a BPM range together, or use any one alone. Keys:
+            Space digs, B goes back, F favorites, S jumps to the filters, ? shows them all.
           </p>
           <div className="btns">
             <button className="btn dig" onClick={onDig}>Dig</button>
