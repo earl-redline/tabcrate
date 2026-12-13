@@ -220,6 +220,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   player or extracting audio, so never do that. Audio-only sources
   (Internet Archive files, Bandcamp's audio player)
   should play without any video.
+- **Keyboard shortcuts** (Dec 12, `Digger.tsx`): Space digs, B back, F favorite, S jumps to (and opens) the filters,
+  ? toggles a small list, Esc closes it. Ignored while typing in a box or with Ctrl/Cmd/Alt held; Space on a focused
+  button presses that button. Listed on the empty deck.
 - **Instant play** (owner's request, Dec 12): Dig starts the sound by itself on desktop and mobile. `Player.tsx`
   keeps ONE YouTube player (official IFrame Player API, youtube-nocookie host, `playsinline`) and ONE audio element
   for the whole visit, and `startPlayback(record)` is called INSIDE the Dig / Back / queue / History click or space-bar
