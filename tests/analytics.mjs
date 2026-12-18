@@ -10,6 +10,9 @@ create function public.is_admin() returns boolean language sql as $$ select curr
 const sql = readFileSync("supabase/migrations/20261212_analytics.sql", "utf8")
 await pg.exec(sql)
 await pg.exec(sql) // runs twice without error
+const playPage = readFileSync("supabase/migrations/20261217_play_page.sql", "utf8")
+await pg.exec(playPage)
+await pg.exec(playPage) // runs twice without error
 
 const record = async (events, env = "production") =>
   Number((await pg.query("select public.record_events($1, $2::jsonb) as n", [env, JSON.stringify(events)])).rows[0].n)
@@ -35,7 +38,8 @@ try {
     {event: "page_view", dims: [
       {type: "page", value: "Admin"}, {type: "user", value: "x"}, {type: "campaign", value: "Reddit Launch!"}, {type: "host"},
     ]},
-    {event: "play_started", dims: [{type: "source", value: "soundcloud"}, {type: "source", value: "youtube"}]},
+    {event: "play_started", dims: [{type: "source", value: "soundcloud"}, {type: "source", value: "youtube"},
+      {type: "page", value: "record"}, {type: "page", value: "admin"}]},
     {event: "favorite_toggled", dims: [{type: "variant", value: "bogus"}, {type: "variant", value: "added"}]},
     {event: "page_view", dims: "page"},
   ]), 4)
@@ -57,6 +61,9 @@ try {
   assert.equal(find("page_view", "page", "admin"), 0)
   assert.equal(find("play_started", "source", "youtube"), 1)
   assert.equal(find("play_started", "source", "soundcloud"), 0)
+  assert.equal(find("play_started", "page", "record"), 1, "plays carry the page they happened on")
+  assert.equal(find("play_started", "page", "admin"), 0)
+  assert.equal(find("dig_pressed", "page", "home"), 0)
   assert.equal(find("favorite_toggled", "variant", "added"), 1)
   assert.equal(find("favorite_toggled", "variant", "bogus"), 0)
   assert.equal(find("preset_used", "variant", "like"), 1)

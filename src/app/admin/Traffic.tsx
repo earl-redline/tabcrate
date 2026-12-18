@@ -4,6 +4,7 @@ import Link from "next/link";
 import { summarizeTraffic, type Breakdown, type TrafficReport, type TrafficSummary } from "@/lib/analytics";
 import { userRest } from "@/lib/auth";
 import Chart from "./Chart";
+import NoCountSwitch from "./NoCountSwitch";
 
 const ENVS = [
   { id: "production", label: "Production", note: "" },
@@ -61,6 +62,7 @@ export default async function Traffic({ token, env }: { token: string; env?: str
         Last 30 days, counted anonymously: no cookies, IP addresses or visitor IDs.
         {updated ? ` Updated ${updated}.` : ""}
       </p>
+      <NoCountSwitch />
       {active.note && <p className="cr-warn">{active.note}</p>}
       {setup ? (
         <p className="auth-error" role="alert">
@@ -101,6 +103,42 @@ function Summary({ s }: { s: TrafficSummary }) {
         <p>
           Plays per page view: <b>{pct(s.playsPerView)}</b> · Shares per play: <b>{pct(s.sharesPerPlay)}</b>
         </p>
+      </section>
+
+      <section aria-label="Home and record pages">
+        <h2>Home page vs record pages</h2>
+        <p>
+          A play counts when sound actually starts, once per record per page view. Opening a page, a blocked autoplay or an
+          error never counts.
+        </p>
+        <div className="cr-scroll" tabIndex={0} role="region" aria-label="Home and record pages">
+          <table>
+            <thead>
+              <tr>
+                <th>Page</th>
+                <th>Page views</th>
+                <th>Plays</th>
+                <th>Plays per view</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(["home", "record"] as const).map((p) => (
+                <tr key={p}>
+                  <th scope="row">{PAGE_NAMES[p]}</th>
+                  <td>{num(s.byPage[p].views)}</td>
+                  <td>{num(s.byPage[p].plays)}</td>
+                  <td>{pct(s.byPage[p].playsPerView)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {s.byPage.unlabelledPlays > 0 && (
+          <p className="cr-warn">
+            {num(s.byPage.unlabelledPlays)} older plays have no page: they were counted before Dec 17, 2026 (home page only,
+            and on the older rule that counted a play request, not real sound). Leave them out of the baseline.
+          </p>
+        )}
       </section>
 
       <section aria-label="Page views per day">

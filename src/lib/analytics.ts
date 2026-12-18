@@ -10,7 +10,9 @@ type DimRule = readonly string[] | "any";
 /** Every event the site may count, and the labels each one may carry. "any" = any cleaned label. */
 export const EVENT_RULES = {
   page_view: { page: ["home", "record"], host: "any", utm_source: "any", campaign: "any" },
-  play_started: { source: ["youtube", "archive"] },
+  // play_started: counted only when sound actually starts (see "Play rules" below). page = where it played,
+  // source = which player. Plays counted before Dec 17, 2026 have a source but no page (they were all on home).
+  play_started: { page: ["home", "record"], source: ["youtube", "archive"] },
   dig_pressed: {},
   share_dig_copied: {},
   record_link_copied: {},
@@ -38,6 +40,49 @@ export interface TrackEvent {
 }
 
 export type PageName = "home" | "record";
+export type PlayerName = "youtube" | "archive";
+
+// ---- Play rules (shared by the home page and record pages) -----------------------------------------------------
+// A play counts once per record per page view, and only when the player reports that sound started
+// (YouTube state PLAYING, the audio element's "playing" event). Loading a page, a blocked autoplay or an error never
+// reaches this point. A new page view (PageView mounting) starts a fresh list.
+
+/** Remembers which records already counted a play in this page view. */
+export function createPlayLog() {
+  const seen = new Set<string>();
+  return {
+    /** True the first time this record plays on this page view; false after that. */
+    first(page: PageName, recordId: string): boolean {
+      const key = `${page}:${recordId}`;
+      if (!recordId || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    },
+    reset() {
+      seen.clear();
+    },
+  };
+}
+
+export function playDims(page: PageName, player: PlayerName): Dim[] {
+  return [
+    { type: "page", value: page },
+    { type: "source", value: player },
+  ];
+}
+
+// ---- "Don't count this browser" (for the owner and testers) ----------------------------------------------------
+// A flag in this browser's localStorage only (no cookie, nothing sent anywhere). Set it from /admin (Traffic tab) or
+// by opening any page with ?nocount=1; ?nocount=0 turns counting back on.
+export const NO_COUNT_KEY = "tabcrate-nocount";
+
+/** What a ?nocount= address asks for: true = stop counting, false = count again, null = nothing asked. */
+export function noCountFromSearch(search: string): boolean | null {
+  const v = new URLSearchParams(search).get("nocount");
+  if (v === "1" || v === "true") return true;
+  if (v === "0" || v === "false") return false;
+  return null;
+}
 
 const has = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 
@@ -149,6 +194,12 @@ export interface TrafficSummary {
   pages: Breakdown[];
   sources: Breakdown[];
   prompt: { shown: number; dismissed: number; clicked: number };
+  /** Home and record pages side by side. "unlabelled" = plays counted before plays carried a page (Dec 17). */
+  byPage: {
+    home: { views: number; plays: number; playsPerView: number | null };
+    record: { views: number; plays: number; playsPerView: number | null };
+    unlabelledPlays: number;
+  };
 }
 
 const DAY_MS = 86400000;
@@ -191,7 +242,16 @@ export function summarizeTraffic(report: TrafficReport, now: Date): TrafficSumma
     return { day, views: daily(day, "page_view"), plays: daily(day, "play_started") };
   });
 
+  const pageRow = (page: PageName) => {
+    const v = count("page_view", "page", page);
+    const p = count("play_started", "page", page);
+    return { views: v, plays: p, playsPerView: v ? p / v : null };
+  };
+  const home = pageRow("home");
+  const record = pageRow("record");
+
   return {
+    byPage: { home, record, unlabelledPlays: Math.max(0, plays - home.plays - record.plays) },
     chart,
     stats: {
       views,

@@ -101,3 +101,5 @@
 .chart-grid { stroke: #2a3444; stroke-width: 1; }
 .chart-axis { fill: #8d99a8; font-size: 11px; }
 .chart-area { opacity: 0.12; }
+.no-count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+.no-count small { color: #b3becc; flex-basis: 100%; }
