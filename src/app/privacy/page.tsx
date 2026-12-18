@@ -32,7 +32,8 @@ export default function PrivacyPage() {
       <p>
         We count page views, plays, digs, shares, favorites and log-in prompts across the whole site, as daily totals. For
         page views we also record the name of the site a visit came from (for example google.com) and any campaign tags in
-        a link. The counts are anonymous: no cookies, no IP addresses, no visitor IDs and no record of your filters.
+        a link. A play is counted only once the sound actually starts, with the kind of page (the dig page or a record
+        page) and the player (YouTube or Internet Archive); these counts don&apos;t include which record you played. The counts are anonymous: no cookies, no IP addresses, no visitor IDs and no record of your filters.
         Browsers that send &quot;Do Not Track&quot; aren&apos;t counted at all. Only the site owner can see the totals.
       </p>
       <p>
