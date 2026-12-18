@@ -347,7 +347,8 @@ Traffic counters are anonymous daily totals in `public.analytics_daily`. Apply `
 once in the Supabase SQL editor. Until then the Traffic tab asks for it, and nothing is counted (visitors notice nothing).
 
 - Events, the same list in `EVENT_RULES` (`src/lib/analytics.ts`) and `analytics_allowed()` (the migration); keep them in step:
-  `page_view` (page home/record, source site or "(direct)", utm_source, campaign), `play_started` (youtube/archive),
+  `page_view` (page home/record, source site or "(direct)", utm_source, campaign), `play_started` (page home/record +
+  source youtube/archive; page added Dec 17 by `supabase/migrations/20261217_play_page.sql`, apply after the first one),
   `dig_pressed`, `share_dig_copied`, `record_link_copied`, `favorite_toggled` (added/removed), `preset_used`
   (artist/label/like), `login_prompt_shown`, `login_prompt_dismissed`, `login_prompt_clicked` (login/signup).
 - Stored: a day, the build (`env`), the event name, at most one label, and a count. No cookies, IP addresses, visitor
@@ -355,12 +356,25 @@ once in the Supabase SQL editor. Until then the Traffic tab asks for it, and not
   Labels are lower-cased, spaces become "-", only a-z 0-9 . _ ( ) - are kept, 80 characters at most.
 - Browser: events queue for up to 2 seconds and are sent together (at once when the page is hidden or closing).
   A browser sending Do Not Track sends nothing. Sending never affects the page.
+- **Plays (Dec 17):** a play counts only when sound really starts: YouTube's IFrame API state PLAYING, or the audio
+  element's `playing` event (not `play`, which fires even when loading then fails). Once per record per page view
+  (`createPlayLog()` in analytics.ts; `PageView` calls `newPageView()` to start fresh). Page load, blocked autoplay and
+  errors never count. Home: `Player.tsx` `onStart` -> `Digger.logPlay` -> `trackPlay("home", …)` (History uses the
+  same signal). Record pages: `src/components/RecordPlayer.tsx` (same markup; the YouTube embed now has
+  `enablejsapi=1` and the IFrame API attached to it; audio `onPlaying`) -> `trackPlay("record", …)`.
+  Plays counted before Dec 17 have no page label (home only, old `play` rule): the Traffic tab shows them as
+  "older plays" and the baseline should leave them out.
+- **Don't count this browser (Dec 17):** owner/tester opt-out, a `tabcrate-nocount` flag in localStorage only
+  (`NO_COUNT_KEY`). Switch on the admin Traffic tab, or open a home/record page with `?nocount=1` (`?nocount=0` undoes
+  it). `track()` sends nothing while it's on. Nothing personal is stored. Set it on every browser/phone you test with.
 - Server: `/api/track` always answers 204. It ignores requests from another site (Origin check) and bodies over 8 KB,
   checks each event and label again, and calls `record_events()` with the publishable key. `VERCEL_ENV` picks the build:
   "production" on the live site, "preview" on test builds, "development" locally, so test traffic never mixes with visitors.
 - Database: `record_events()` is public, but it can only add to counts, and each event and label type holds at most 200
   different labels a day. `analytics_report(days, env)` is admin-only (it checks `is_admin()`) and reads up to 90 days; the
   Traffic tab shows 30. The table has RLS on and no grants.
+- Traffic tab "Home page vs record pages" (Dec 17): page views, plays and plays per view for each page type, from the
+  `page` label on `page_view` and `play_started` (`summarizeTraffic().byPage`).
 - Two analytics systems now: Vercel Web Analytics (PR #54: page views in Vercel's dashboard, including country and region)
   and these counters (product events, on the Traffic tab). `/privacy` describes both.
 - Charts (Dec 12): `src/app/admin/Chart.tsx` draws a plain SVG line chart (no library). The Catalogue tab's growth graph

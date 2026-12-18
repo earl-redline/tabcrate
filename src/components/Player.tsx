@@ -15,8 +15,9 @@
 // before) got blocked. Limits that remain: an iPhone/iPad needs one tap on the very first YouTube video of a visit;
 // after that every dig plays by itself. Internet Archive audio plays straight away everywhere.
 //
-// onStart fires once when the record actually starts playing (for History), not when it's merely loaded:
-// the audio "play" event, or the "playing" state from YouTube's official IFrame Player API. We only listen to the
+// onStart fires once when the record actually starts sounding (for History and the play counter), not when it's
+// merely loaded or asked to play: the audio "playing" event (not "play", which fires even if loading then fails),
+// or the PLAYING state from YouTube's official IFrame Player API. A blocked autoplay or an error never fires it. We only listen to the
 // player's state; nothing about the audio is read. The YouTube player is never hidden while it plays: switching
 // to an audio-only record or closing the player stops it first.
 
@@ -41,7 +42,9 @@ interface YTPlayerEvent {
   data: number;
   target: YTPlayer;
 }
-interface YTApi {
+export const YT_PLAYING = 1; // YouTube's PlayerState.PLAYING
+
+export interface YTApi {
   Player: new (
     el: HTMLElement,
     opts: {
@@ -59,9 +62,9 @@ declare global {
   }
 }
 
-/** Load YouTube's IFrame Player API script once per page. */
+/** Load YouTube's IFrame Player API script once per page (also used by the record page's player). */
 let ytApi: Promise<YTApi> | null = null;
-function loadYouTubeApi(): Promise<YTApi> {
+export function loadYouTubeApi(): Promise<YTApi> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (!ytApi) {
     ytApi = new Promise<YTApi>((resolve, reject) => {
@@ -188,10 +191,10 @@ export default function Player({ record, onStart }: { record: DigRecord; onStart
     const a = audioElement();
     const slot = audioSlot.current;
     slot?.appendChild(a);
-    const onPlay = () => started.current();
-    a.addEventListener("play", onPlay);
+    const onPlaying = () => started.current();
+    a.addEventListener("playing", onPlaying);
     return () => {
-      a.removeEventListener("play", onPlay);
+      a.removeEventListener("playing", onPlaying);
       a.pause();
       a.remove();
     };
@@ -222,10 +225,10 @@ export default function Player({ record, onStart }: { record: DigRecord; onStart
               // The record may have changed while the player was loading.
               const now = recordRef.current;
               if (now.youtubeId && now.youtubeId !== first && !now.audioUrl) startPlayback(now);
-              if (e.target.getPlayerState?.() === 1) started.current();
+              if (e.target.getPlayerState?.() === YT_PLAYING) started.current();
             },
             onStateChange: (e) => {
-              if (!cancelled && e.data === 1) started.current();
+              if (!cancelled && e.data === YT_PLAYING) started.current();
             },
           },
         });

@@ -9,6 +9,7 @@ import ClearancePanel from "@/components/ClearancePanel";
 import { cratesForRecord } from "@/config/crates";
 import { artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import PageView from "@/components/PageView";
+import RecordPlayer from "@/components/RecordPlayer";
 import { dbConfigured, fetchRecordById } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
 import { availablePresets, presetFor, type PresetId } from "@/lib/query";
@@ -163,31 +164,7 @@ export default async function RecordPage({ params }: { params: Promise<{ id: str
         )}
         {r.kind === "music" && (r.bpmSource || r.keySource) && <div className="stat-source">{sourceNote(r.bpmSource, r.keySource)}</div>}
 
-        {r.audioUrl ? (
-          <div className="player audio">
-            <div className="player-bar">
-              <span>Listen · audio from Internet Archive</span>
-            </div>
-            <audio src={r.audioUrl} controls preload="none" />
-          </div>
-        ) : r.youtubeId ? (
-          <div className="player">
-            <div className="player-bar">
-              <span>Listen on YouTube</span>
-            </div>
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(r.youtubeId)}?rel=0`}
-              title={`${r.artist} – ${r.title}`}
-              allow="encrypted-media; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-        ) : (
-          <div className="player empty">
-            <i>▶</i>
-            <span>No video linked to this record yet.</span>
-          </div>
-        )}
+        <RecordPlayer id={r.id} audioUrl={r.audioUrl ?? null} youtubeId={r.youtubeId ?? null} title={`${r.artist} – ${r.title}`} />
 
         <div className="btns record-actions">
           <a className="btn ghost" href={listenLink} target="_blank" rel="noopener noreferrer">

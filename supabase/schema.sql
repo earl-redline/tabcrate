@@ -228,7 +228,8 @@ revoke truncate, references, trigger on public.play_history from authenticated;
 -- research_worker is service-only. research_admin checks is_admin before every action.
 -- Manual approval fills only gaps. An approved field has source 'research'.
 
--- Pending 20261212_analytics (full definition in migrations/20261212_analytics.sql).
+-- Analytics: applied 20261212_analytics (full definition in migrations/20261212_analytics.sql); 20261217_play_page
+-- (plays may carry page = home | record) is in migrations/20261217_play_page.sql.
 -- public.analytics_daily holds anonymous daily counts (no visitor ids, no IP addresses): RLS on, no grants.
 -- record_events() is the public counting function; analytics_report() is admin-only and checks public.is_admin().
 

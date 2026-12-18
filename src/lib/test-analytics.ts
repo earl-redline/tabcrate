@@ -1,6 +1,9 @@
 // Quick self-check for the traffic-count rules. Run with: npx tsx src/lib/test-analytics.ts
 import {
   EVENT_RULES,
+  createPlayLog,
+  noCountFromSearch,
+  playDims,
   hostFromReferrer,
   normalizeLabel,
   pageViewDims,
@@ -192,6 +195,67 @@ check(
     empty.chart.length === 30 &&
     empty.chart.every((d) => d.views === 0 && d.plays === 0),
   empty,
+);
+
+// Play rules: once per record per page view, labelled with page and player.
+const log = createPlayLog();
+check(
+  "plays: first start of a record counts, repeats in the same page view don't",
+  log.first("home", "12") && !log.first("home", "12") && log.first("home", "13"),
+);
+check("plays: the same record on a record page is a separate page", log.first("record", "12"));
+log.reset();
+check("plays: a new page view starts fresh", log.first("home", "12"));
+check("plays: no record id, no count", !log.first("home", ""));
+const playEvent = sanitizeEvents({ events: [{ event: "play_started", dims: playDims("record", "archive") }] })[0];
+check(
+  "plays: page and player labels both kept",
+  JSON.stringify(playEvent.dims) === JSON.stringify([{ type: "page", value: "record" }, { type: "source", value: "archive" }]),
+  playEvent.dims,
+);
+check(
+  "plays: other pages are dropped",
+  sanitizeEvents({ events: [{ event: "play_started", dims: [{ type: "page", value: "admin" }] }] })[0].dims.length === 0,
+);
+check(
+  "labels: page is still only for page views and plays",
+  sanitizeEvents({ events: [{ event: "dig_pressed", dims: [{ type: "page", value: "home" }] }] })[0].dims.length === 0,
+);
+
+// "Don't count this browser" links.
+check(
+  "nocount: ?nocount=1 turns counting off, 0 turns it on, anything else asks nothing",
+  noCountFromSearch("?nocount=1") === true &&
+    noCountFromSearch("?a=b&nocount=true") === true &&
+    noCountFromSearch("?nocount=0") === false &&
+    noCountFromSearch("?nocount=false") === false &&
+    noCountFromSearch("?nocount=maybe") === null &&
+    noCountFromSearch("") === null,
+);
+
+// Home and record pages reported separately (older plays without a page stay "unlabelled").
+const split = summarizeTraffic(
+  {
+    ...report,
+    breakdowns: [
+      ...report.breakdowns,
+      { event: "play_started", type: "page", value: "home", n: 30 },
+      { event: "play_started", type: "page", value: "record", n: 5 },
+    ],
+  },
+  new Date("2026-12-12T12:00:00Z"),
+);
+check(
+  "summary: home and record side by side",
+  split.byPage.home.views === 150 && split.byPage.home.plays === 30 && split.byPage.home.playsPerView === 0.2 &&
+    split.byPage.record.views === 50 && split.byPage.record.plays === 5 && split.byPage.record.playsPerView === 0.1 &&
+    split.byPage.unlabelledPlays === 15,
+  split.byPage,
+);
+check(
+  "summary: no page views on a page gives null, not NaN",
+  empty.byPage.record.playsPerView === null && empty.byPage.unlabelledPlays === 0,
+  empty.byPage,
 );
 
 if (failures) {

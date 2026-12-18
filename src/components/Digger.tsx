@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FETCH_SIZE, QUEUE_SIZE } from "@/config/site";
 import { presetFor, type PresetId } from "@/lib/query";
 import type { DigRecord, FilterOptions, FilterState, SectionId, SortId } from "@/lib/types";
-import { track } from "@/lib/track";
+import { track, trackPlay } from "@/lib/track";
 import { digStateToQuery, paramsToDigState, type DigState } from "@/lib/urlState";
 import FilterRail from "./FilterRail";
 import Header from "./Header";
@@ -323,7 +323,7 @@ export default function Digger({ options, startupError, initial }: Props) {
   // A record started playing: save it to History (the database merges a repeat and keeps the last 500).
   // Without an account there is nowhere to save it, so it's skipped quietly.
   const logPlay = useCallback((r: DigRecord) => {
-    track("play_started", [{ type: "source", value: r.audioUrl ? "archive" : "youtube" }]);
+    trackPlay("home", r.audioUrl ? "archive" : "youtube", r.id);
     if (!signedIn) return;
     setHistory((h) => (h[0]?.id === r.id ? h : [r, ...h].slice(0, HISTORY_SIZE)));
     fetch("/api/history", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id }) }).catch(() => {
