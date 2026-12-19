@@ -10,7 +10,7 @@ import { cratesForRecord } from "@/config/crates";
 import { artistPath, isGenericArtist, isGenericLabel, labelPath } from "@/lib/names";
 import PageView from "@/components/PageView";
 import RecordPlayer from "@/components/RecordPlayer";
-import { dbConfigured, fetchRecordById } from "@/lib/db";
+import { dbConfigured, fetchRecordById, recordIndexable } from "@/lib/db";
 import { camelotLabel, keyColor, keyName } from "@/lib/music";
 import { availablePresets, presetFor, type PresetId } from "@/lib/query";
 import { absoluteUrl, robotsFor } from "@/lib/seo";
@@ -42,7 +42,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     title: `${r.artist} – ${r.title}`,
     description,
     alternates: { canonical: `/r/${r.id}` },
-    robots: robotsFor(Boolean(r.youtubeId || r.audioUrl)),
+    // Indexed only when the page gives a sampler something real (rule shared with the sitemap; see db.recordIndexable).
+    robots: robotsFor(await recordIndexable(r.id)),
     openGraph: { title: `${r.artist} – ${r.title}`, description, type: "music.song", url: `/r/${r.id}`, siteName: "TabCrate Dig" },
   };
 }

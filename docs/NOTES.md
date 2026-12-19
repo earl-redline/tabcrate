@@ -64,11 +64,19 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - **Search** (`src/lib/seo.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`): only the live production site
   (`VERCEL_ENV === "production"`) is indexed; preview builds and local dev are closed (`noindex` plus a
   disallow-all robots.txt). `robots.ts` allows the site and points to `/sitemap.xml`, and blocks account, admin,
-  API and login paths. `sitemap.ts` lists `/`, `/credits`, `/privacy`, `/terms` and every record page that has something to
-  play (YouTube or Internet Archive audio), rebuilt hourly from `fetchPlayableRecordIds()` in `db.ts`. The
-  public address is `SITE.url` in `site.ts`; change it with the domain.
+  API and login paths. `sitemap.ts` lists the main pages, crates, artist/label pages and every record page that passes
+  the index rule below, rebuilt hourly from `fetchIndexableRecordIds()` in `db.ts`. The public address is `SITE.url`
+  in `site.ts`.
+  - **Record index rule (Dec 18, Dig notes 9c):** a record page is indexed (and in the sitemap) only if it is music,
+    plays on the page, has a known BPM or key, and gives a real lead: a Samples / Sampled by link, a clearance contact
+    with an email or website, or a public-domain/CC licence (every Internet Archive record). One rule in the database,
+    `record_is_indexable()` (`supabase/migrations/20261218_record_indexable.sql`, applied Dec 18), used by
+    `indexable_record_ids()` for the sitemap and `record_indexable(id)` for the page's robots tag; tested by
+    `tests/indexable.mjs`. Dec 18: 10,691 of 35,283 records qualify (8,622 Internet Archive music, 2,069 YouTube).
+    Spoken word and "?" BPM/key pages stay readable (`noindex, follow`) and join by themselves when the nightly dig
+    fills the gaps. A database error counts as "don't index".
   - Record pages (`/r/[id]`): title, description (year, genre, BPM, key), a canonical link, and `MusicRecording`
-    structured data. Records with no player are `noindex`, so thin pages don't rank.
+    structured data. Pages that fail the index rule are `noindex, follow`, so thin pages don't rank.
   - Home page: indexed only without filters. A dig with filters (`?genre=...`) is `noindex` with the canonical set
     to `/`, so shuffled and filtered URLs don't pile up as duplicates.
   - The sitemap is split with `generateSitemaps` in `sitemap.ts`: `/sitemap/0.xml`, `/sitemap/1.xml`... of 40,000
