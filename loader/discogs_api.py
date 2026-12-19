@@ -29,7 +29,7 @@ from regions import region_for
 from common import NETWORK_ERRORS
 
 API = "https://api.discogs.com"
-USER_AGENT = "TabCrate/0.2 +https://tabcrate.vercel.app"
+USER_AGENT = "TabCrate/0.2 +https://www.tabcrate.site"
 PACE_SECONDS = 1.1  # stay under 60 requests/minute
 
 # Styles to dig through. Add or remove freely: these are Discogs style names.

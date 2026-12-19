@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Digger from "@/components/Digger";
 import PageView from "@/components/PageView";
 import { dbConfigured, fetchFilterOptions } from "@/lib/db";
+import { SITE } from "@/config/site";
 import { robotsFor } from "@/lib/seo";
 import type { FilterOptions } from "@/lib/types";
 import { paramsToDigState } from "@/lib/urlState";
@@ -16,7 +17,12 @@ type SearchParams = Record<string, string | string[] | undefined>;
 // Only the plain front page is indexed. A dig with filters (?genre=...) points back to it.
 export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
   const filtered = Object.keys(await searchParams).length > 0;
-  return { alternates: { canonical: "/" }, robots: robotsFor(!filtered) };
+  return {
+    // The tab title and search result title say what Dig is (the layout's default is just "TabCrate Dig").
+    title: { absolute: `TabCrate Dig: ${SITE.headline.charAt(0).toLowerCase()}${SITE.headline.slice(1)}` },
+    alternates: { canonical: "/" },
+    robots: robotsFor(!filtered),
+  };
 }
 
 /** Next gives search params as an object; the URL helpers want a URLSearchParams. */

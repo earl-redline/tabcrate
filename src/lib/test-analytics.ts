@@ -19,7 +19,7 @@ const check = (name: string, ok: boolean, detail?: unknown) => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  -> ${JSON.stringify(detail)}`}`);
   if (!ok) failures++;
 };
-const own = "tabcrate.vercel.app";
+const own = "www.tabcrate.site";
 
 // Labels: lower case, spaces become "-", junk removed, capped.
 check("label: spaces become hyphens, case folded", normalizeLabel("  Reddit Launch! ") === "reddit-launch", normalizeLabel("  Reddit Launch! "));
@@ -31,8 +31,8 @@ check("label: non-text is empty", normalizeLabel(42) === "" && normalizeLabel(nu
 // Where a visit came from.
 check("host: no referrer = direct", hostFromReferrer("", own) === "(direct)");
 check("host: www dropped, case folded", hostFromReferrer("https://www.Google.com/search?q=x", own) === "google.com");
-check("host: a click from this site is not a source", hostFromReferrer("https://tabcrate.vercel.app/r/12", own) === null);
-check("host: this site with www is still internal", hostFromReferrer("https://www.tabcrate.vercel.app/", own) === null);
+check("host: a click from this site is not a source", hostFromReferrer("https://www.tabcrate.site/r/12", own) === null);
+check("host: this site without www is still internal", hostFromReferrer("https://tabcrate.site/", own) === null);
 check("host: junk referrer = unknown", hostFromReferrer("not a url", own) === "(unknown)");
 
 // Campaign tags.
@@ -60,15 +60,15 @@ check(
 );
 check(
   "page view: a click from inside the site has no source",
-  pageViewDims("home", { referrer: "https://tabcrate.vercel.app/r/1", ownHost: own, search: "" }).every((d) => d.type !== "host"),
+  pageViewDims("home", { referrer: "https://www.tabcrate.site/r/1", ownHost: own, search: "" }).every((d) => d.type !== "host"),
 );
 
 // Same-site requests only.
-check("origin: same site allowed", sameOrigin("https://tabcrate.vercel.app", "tabcrate.vercel.app"));
-check("origin: no origin header allowed", sameOrigin(null, "tabcrate.vercel.app"));
+check("origin: same site allowed", sameOrigin("https://www.tabcrate.site", "www.tabcrate.site"));
+check("origin: no origin header allowed", sameOrigin(null, "www.tabcrate.site"));
 check("origin: local port matches", sameOrigin("http://localhost:3000", "localhost:3000"));
-check("origin: another site refused", !sameOrigin("https://example.com", "tabcrate.vercel.app"));
-check("origin: malformed origin refused", !sameOrigin("nonsense", "tabcrate.vercel.app"));
+check("origin: another site refused", !sameOrigin("https://example.com", "www.tabcrate.site"));
+check("origin: malformed origin refused", !sameOrigin("nonsense", "www.tabcrate.site"));
 
 // Incoming events: known events and allowed labels only.
 const clean = sanitizeEvents({

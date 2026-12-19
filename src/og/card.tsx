@@ -33,7 +33,7 @@ export async function logoDataUrl() {
 }
 
 /** The site's address for the card footer, from SITE.url (so the custom domain is a one-line change). */
-const host = () => new URL(SITE.url).host;
+const host = () => new URL(SITE.url).host.replace(/^www\./, "");
 
 /** Same hue as the deck's key glow (music.ts keyColor), as hex: the image renderer is pickier about hsl(). */
 function keyHex(r: DigRecord): string {

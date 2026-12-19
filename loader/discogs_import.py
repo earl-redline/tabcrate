@@ -35,7 +35,7 @@ from regions import region_for
 
 SITE = "https://data.discogs.com"
 SOURCE = "YouTube (via Discogs)"
-USER_AGENT = "TabCrateLoader/0.1 +https://tabcrate.vercel.app"
+USER_AGENT = "TabCrateLoader/0.1 +https://www.tabcrate.site"
 
 # Discogs styles that become Wildcard themes (they cut across music and dialogue).
 THEME_STYLES = {"Political": "Political", "Religious": "Religious", "Field Recording": "Field Recording", "Holiday": "Holiday"}
