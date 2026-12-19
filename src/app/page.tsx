@@ -21,6 +21,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     // The tab title and search result title say what Dig is (the layout's default is just "TabCrate Dig").
     title: { absolute: `TabCrate Dig: ${SITE.headline.charAt(0).toLowerCase()}${SITE.headline.slice(1)}` },
     alternates: { canonical: "/" },
+    // og:url for link previews (a page's openGraph replaces the layout's, so siteName is repeated).
+    openGraph: { url: "/", siteName: "TabCrate Dig" },
     robots: robotsFor(!filtered),
   };
 }

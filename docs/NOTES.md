@@ -5,8 +5,8 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `earl-redline/tabcrate`.
-  Live site: https://www.tabcrate.site (domain bought Dec 18, 2026; `tabcrate.site` 308-redirects to www;
-  `tabcrate.vercel.app` still serves the site until its redirect is switched on, see "Domain" below).
+  Live site: https://www.tabcrate.site (domain bought Dec 18, 2026; `tabcrate.site` and `tabcrate.vercel.app` both
+  308-redirect to it, keeping the path; see "Domain move" below).
   Vercel team `tabcrate`, project `tabcrate`.
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
@@ -89,10 +89,11 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   canonical links, og:url/og:image, JSON-LD, the sitemaps, robots.txt's Sitemap line and the link-card footer.
   Never hard-code the domain elsewhere. Exceptions on purpose: share links, auth email links and the YouTube player's
   `origin` use the visitor's own address; loader User-Agents name the site in `loader/*.py`.
-- **Domain move (Dec 18):** order is (1) this repo's `SITE.url` change deployed, (2) Supabase Auth URLs above + a
-  sign-up and password-reset email test on www.tabcrate.site, (3) only then redirect `tabcrate.vercel.app` to
-  https://www.tabcrate.site (308) in Vercel → Settings → Domains, (4) Search Console / Bing site move.
-  Preview builds (`*-tabcrate.vercel.app`) are not redirected.
+- **Domain move (Dec 18):** done in this order: (1) `SITE.url` change deployed (#69), (2) Supabase Auth URLs above
+  + a password-reset email test on www.tabcrate.site, (3) `tabcrate.vercel.app` 308-redirects to
+  https://www.tabcrate.site in Vercel → Settings → Domains. Still to do: a sign-up email test, Search Console / Bing
+  site move. Preview builds (`*-tabcrate.vercel.app`) are not redirected. Keep the old vercel.app entry in Supabase's
+  redirect list until old emails have expired.
 - Home page: one `<h1>` (`SITE.headline`, in the header where the tagline sits; hidden on screen but kept for
   screen readers on phones) and the tab title "TabCrate Dig: dig for samples by …" (`generateMetadata` in
   `src/app/page.tsx`).
