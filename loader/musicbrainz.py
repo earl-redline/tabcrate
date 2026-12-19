@@ -21,7 +21,7 @@ from common import Supabase, NETWORK_ERRORS
 from matching import best_match, norm, title_score
 
 API = "https://musicbrainz.org/ws/2"
-USER_AGENT = "TabCrate/0.3 ( https://tabcrate.vercel.app )"
+USER_AGENT = "TabCrate/0.3 ( https://www.tabcrate.site )"
 PACE_SECONDS = 1.1
 TIMEOUT_SECONDS = 20     # a healthy reply takes ~1 s; don't sit for a minute on a stuck connection
 TROUBLE_PAUSE = 60       # when MusicBrainz keeps failing, wait a minute instead of burning the budget

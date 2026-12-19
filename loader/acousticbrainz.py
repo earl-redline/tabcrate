@@ -32,7 +32,7 @@ FILES = {
 }
 CACHE_DIR = os.environ.get("AB_CACHE_DIR", os.path.join(os.path.dirname(__file__), ".cache"))
 INDEX = os.path.join(CACHE_DIR, "acousticbrainz.sqlite")
-USER_AGENT = "TabCrate/0.3 ( https://tabcrate.vercel.app )"
+USER_AGENT = "TabCrate/0.3 ( https://www.tabcrate.site )"
 csv.field_size_limit(10_000_000)
 
 

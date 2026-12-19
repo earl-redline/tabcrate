@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 
 SR = 22050
-USER_AGENT = "TabCrateDig/1.0 (+https://tabcrate.vercel.app; tabcrate@gmail.com)"
+USER_AGENT = "TabCrateDig/1.0 (+https://www.tabcrate.site; tabcrate@gmail.com)"
 WORKERS = 3          # files measured at once (polite to archive.org)
 BATCH = 30
 MIN_KEY_CONFIDENCE = 0.55

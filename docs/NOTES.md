@@ -5,7 +5,9 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 
 ## Stack
 - Next.js (App Router) + TypeScript, deployed on Vercel from the `main` branch of GitHub `earl-redline/tabcrate`.
-  Live site: https://tabcrate.vercel.app (Vercel team `tabcrate`, project `tabcrate`).
+  Live site: https://www.tabcrate.site (domain bought Dec 18, 2026; `tabcrate.site` 308-redirects to www;
+  `tabcrate.vercel.app` still serves the site until its redirect is switched on, see "Domain" below).
+  Vercel team `tabcrate`, project `tabcrate`.
 - Supabase for the database and sign-in. Project ref `pwhpznwckqorezcsftuu` (us-west-2). Schema applied; mirror in
   `supabase/schema.sql` (keep it in sync). The site reads it server-side (Vercel env vars `SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`, set on the Vercel project) through Supabase's REST API, no client library.
@@ -43,8 +45,10 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
     = the unticked-by-default "Email me TabCrate updates and offers" box; users can change it on /account.
     `is_admin` is set only in the database by the owner.
   - Sign-up emails need custom SMTP in Supabase (Brevo, sender tabcrate@gmail.com): Supabase's built-in sender only
-    emails project team members. Supabase URL config: Site URL https://tabcrate.vercel.app, redirect URLs for it and
-    `https://*-tabcrate.vercel.app/**` (test builds).
+    emails project team members. Supabase URL config (Auth → URL Configuration): Site URL https://www.tabcrate.site;
+    redirect URLs `https://www.tabcrate.site/**`, `https://tabcrate.vercel.app/**` (kept during the move) and
+    `https://*-tabcrate.vercel.app/**` (test builds). Email links use the address the visitor is on
+    (`redirect_to` = request origin in `src/app/api/auth/[action]/route.ts`), so every host used must be allowed.
 - `src/lib/music.ts`: key names, Camelot wheel, key colours, compatible keys.
 - `src/lib/urlState.ts`: the dig state (section, order, shuffle seed, filters) as plain-named URL parameters, for
   shareable links. Pure; tested by `src/lib/test-url.ts` (`npx tsx src/lib/test-url.ts`).
@@ -81,8 +85,17 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
   the source (and differing by country), accounts, suggestions/reports, changes, and contact.
 - Vercel Web Analytics: `<Analytics />` from `@vercel/analytics` in the root layout (anonymous page views, no
   cookies; switched on in the Vercel dashboard). No custom events.
-- Site address: `SITE.url` in `src/config/site.ts` feeds `metadataBase`, canonical links, the sitemap and robots.txt.
-  When the custom domain arrives, change that one line; never hard-code `tabcrate.vercel.app` elsewhere.
+- Site address: `SITE.url` in `src/config/site.ts` (https://www.tabcrate.site since Dec 18) feeds `metadataBase`,
+  canonical links, og:url/og:image, JSON-LD, the sitemaps, robots.txt's Sitemap line and the link-card footer.
+  Never hard-code the domain elsewhere. Exceptions on purpose: share links, auth email links and the YouTube player's
+  `origin` use the visitor's own address; loader User-Agents name the site in `loader/*.py`.
+- **Domain move (Dec 18):** order is (1) this repo's `SITE.url` change deployed, (2) Supabase Auth URLs above + a
+  sign-up and password-reset email test on www.tabcrate.site, (3) only then redirect `tabcrate.vercel.app` to
+  https://www.tabcrate.site (308) in Vercel → Settings → Domains, (4) Search Console / Bing site move.
+  Preview builds (`*-tabcrate.vercel.app`) are not redirected.
+- Home page: one `<h1>` (`SITE.headline`, in the header where the tagline sits; hidden on screen but kept for
+  screen readers on phones) and the tab title "TabCrate Dig: dig for samples by …" (`generateMetadata` in
+  `src/app/page.tsx`).
 - **Artist and label pages** (`/artists/[slug]`, `/labels/[slug]`, body in `src/components/NamePage.tsx`): every record by
   that artist (or speaker) / on that label, oldest first (first 120), years, top styles, linked labels/artists, and
   "Dig all" (chips.artist / chips.label with every spelling of the name). Slugs and placeholders in `src/lib/names.ts`
@@ -295,7 +308,7 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - Remaining BPM/key gaps: user corrections (planned), our own measuring (`measure.py`, Internet Archive files only),
   or a paid API later. Never analyse YouTube audio.
 - GetSongBPM pilot: deploy /credits before requesting a key at https://getsongbpm.com/api.
-  Use https://tabcrate.vercel.app/credits as the backlink. Store GETSONGBPM_KEY in GitHub Actions secrets.
+  Use https://www.tabcrate.site/credits as the backlink. Store GETSONGBPM_KEY in GitHub Actions secrets.
   In Daily dig, select only `getsongbpm` and enable Dry run. The pilot checks up to 500 missing-BPM music
   records in stable random order with a 30 minute budget. Review aggregate candidate counts by source
   and errors in the job log. No records, check timestamps or dashboard summaries are saved during the pilot.

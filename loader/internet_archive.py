@@ -23,7 +23,7 @@ from datetime import date, datetime, timezone
 from common import NETWORK_ERRORS
 
 SOURCE = "Internet Archive"
-USER_AGENT = "TabCrateDig/1.0 (+https://tabcrate.vercel.app; tabcrate@gmail.com)"
+USER_AGENT = "TabCrateDig/1.0 (+https://www.tabcrate.site; tabcrate@gmail.com)"
 PAUSE = 1.0
 TRACKS_PER_ITEM = 4
 MAX_RECORDS_PER_RUN = 600   # keeps the crate balanced and the free database growing slowly

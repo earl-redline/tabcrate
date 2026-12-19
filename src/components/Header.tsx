@@ -42,7 +42,7 @@ export default function Header({ favoriteCount, signedIn, onFavorites, filtersOp
   return (
     <header className="site-header">
       <Link href="/" className="logo">Tab<span>Crate</span></Link>
-      <div className="tag">{SITE.tagline}</div>
+      <h1 className="tag">{SITE.headline}</h1>
       {SITE.banner && <div className="banner">{SITE.banner}</div>}
       <div className={isAdmin ? "header-right has-dashboard" : "header-right"}>
         <button className="btn ghost mobile-only" aria-expanded={filtersOpen} onClick={onToggleFilters}>Filters</button>

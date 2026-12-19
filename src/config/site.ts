@@ -8,9 +8,12 @@ import type { SectionId, SortId } from "@/lib/types";
 
 export const SITE = {
   name: "TabCrate",
-  /** The public address, used for search links (canonical links, sitemap, robots.txt). Change it with the domain. */
-  url: "https://tabcrate.vercel.app",
+  /** The public address, used for search links (canonical links, sitemap, robots.txt, link-preview cards).
+   *  tabcrate.site bought Dec 18, 2026; the bare domain redirects to www. Change it here only. */
+  url: "https://www.tabcrate.site",
   tagline: "Dig smarter: stack every filter, or use one",
+  /** The home page's one <h1> (shown where the tagline sits) and the start of its browser-tab title: says what Dig is. */
+  headline: "Dig for samples by genre, key, BPM and era",
   /** Shown while BPM/key values are still placeholders. Set to "" to hide. */
   banner: "Early preview: new records and BPM/key data arrive daily",
   /** Where "Report a problem" emails go. */
