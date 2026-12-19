@@ -192,25 +192,34 @@ export async function fetchRecordById(id: string): Promise<DigRecord | null> {
   return rows[0] ?? null;
 }
 
-/** Ids of records that have something to play (YouTube or Internet Archive audio), for the sitemap. */
-export async function fetchPlayableRecordIds(): Promise<string[]> {
+/** Ids of record pages search engines may index (rule in supabase/migrations/20261218_record_indexable.sql). */
+export async function fetchIndexableRecordIds(): Promise<string[]> {
   if (!dbConfigured()) return [];
   const pageSize = 1000;
   const ids: string[] = [];
   for (let offset = 0; ; offset += pageSize) {
-    const { data } = await rest("records", [
-      ["select", "id,youtube_id,archive_item,archive_file"],
-      ["order", "id.asc"],
+    const { data } = await rest("rpc/indexable_record_ids", [
       ["offset", String(offset)],
       ["limit", String(pageSize)],
     ], { cache: "no-store" });
-    const rows = data as Pick<Row, "id" | "youtube_id" | "archive_item" | "archive_file">[];
-    for (const r of rows) {
-      if (r.youtube_id || (r.archive_item && r.archive_file)) ids.push(String(r.id));
-    }
+    // PostgREST returns a list of plain values for a set of numbers; accept {indexable_record_ids: n} too.
+    const rows = data as (number | { indexable_record_ids: number })[];
+    for (const r of rows) ids.push(String(typeof r === "object" ? r.indexable_record_ids : r));
     if (rows.length < pageSize) break;
   }
   return ids;
+}
+
+/** Whether this record's page may be indexed (same rule as the sitemap). Any error counts as "no". */
+export async function recordIndexable(id: string): Promise<boolean> {
+  if (!dbConfigured() || !/^\d+$/.test(id)) return false;
+  try {
+    const { data } = await rest("rpc/record_indexable", [["p_id", id]], { next: { revalidate: 3600 } } as RequestInit);
+    return data === true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
 }
 
 export async function fetchFilterOptions(): Promise<FilterOptions> {
