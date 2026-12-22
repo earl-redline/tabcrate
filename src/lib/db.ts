@@ -55,6 +55,9 @@ interface Contact {
   parent_name: string | null;
 }
 
+// Vercel data cache rule (Dec 21): `next: { revalidate }` writes one Runtime Cache entry per distinct URL, and the
+// Hobby plan allows 200,000 writes a month. Use it only for calls with ONE shared URL (e.g. filter_options).
+// Per-record, per-artist/label or per-page calls must use `cache: "no-store"`: crawlers visit thousands of them.
 async function rest(path: string, params: [string, string][], init: RequestInit & { count?: boolean } = {}) {
   if (!URL_BASE || !KEY) throw new Error("Database not configured (SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY).");
   const qs = new URLSearchParams(params).toString();
@@ -214,7 +217,7 @@ export async function fetchIndexableRecordIds(): Promise<string[]> {
 export async function recordIndexable(id: string): Promise<boolean> {
   if (!dbConfigured() || !/^\d+$/.test(id)) return false;
   try {
-    const { data } = await rest("rpc/record_indexable", [["p_id", id]], { next: { revalidate: 3600 } } as RequestInit);
+    const { data } = await rest("rpc/record_indexable", [["p_id", id]], { cache: "no-store" });
     return data === true;
   } catch (e) {
     console.error(e);
@@ -223,7 +226,7 @@ export async function recordIndexable(id: string): Promise<boolean> {
 }
 
 export async function fetchFilterOptions(): Promise<FilterOptions> {
-  const { data } = await rest("rpc/filter_options", [], { method: "POST", body: "{}", headers: { "Content-Type": "application/json" }, next: { revalidate: 600 } } as RequestInit);
+  const { data } = await rest("rpc/filter_options", [], { method: "POST", body: "{}", headers: { "Content-Type": "application/json" }, next: { revalidate: 3600 } } as RequestInit);
   return data as FilterOptions;
 }
 
@@ -262,7 +265,7 @@ export async function fetchPublicDomain(q: PublicDomainQuery): Promise<{ total: 
   if (q.era != null) params.push(["and", `(year.gte.${q.era},year.lte.${q.era + 9})`]);
   if (q.upTo1926) params.push(["year", "lte.1926"], ["year", "gt.0"]);
   params.push(["order", "created_at.desc,id.desc"], ["offset", String((q.page - 1) * q.perPage)], ["limit", String(q.perPage)]);
-  const { data, total } = await rest("records", params, { count: true, next: { revalidate: 600 } } as RequestInit & { count: boolean });
+  const { data, total } = await rest("records", params, { count: true, cache: "no-store" });
   return { total: total ?? 0, items: await hydrateNoEmails(data as Row[]) };
 }
 
@@ -279,7 +282,7 @@ export async function namesForSlug(column: NameColumn, slug: string): Promise<st
     ["select", column],
     [column, `ilike.${slugPattern(slug)}`],
     ["limit", "5000"],
-  ], { next: { revalidate: 3600 } } as RequestInit);
+  ], { cache: "no-store" });
   const counts = new Map<string, number>();
   for (const row of data as Record<NameColumn, string | null>[]) {
     const n = row[column];
@@ -296,7 +299,7 @@ export async function fetchByNames(column: NameColumn, names: string[], limit = 
     [column, `in.${quoteList(names)}`],
     ["order", "year.asc.nullslast,id.asc"],
     ["limit", String(limit)],
-  ], { count: true, next: { revalidate: 3600 } } as RequestInit & { count: boolean });
+  ], { count: true, cache: "no-store" });
   return { total: total ?? 0, items: await hydrateNoEmails(data as Row[]) };
 }
 
