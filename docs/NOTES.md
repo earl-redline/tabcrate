@@ -61,6 +61,12 @@ code change. The working rules in `CLAUDE.md` always win over anything in this f
 - Traffic counters (Dec 12): `src/lib/analytics.ts` (event rules, label cleaning, summary; pure and tested by
   `src/lib/test-analytics.ts`), `src/lib/track.ts` (the browser queue), `src/components/PageView.tsx` (one page view
   per page) and `src/app/api/track/route.ts` (the public counting endpoint). The numbers show on the admin Traffic tab.
+- **Vercel data cache (Dec 21):** the Hobby plan allows 200,000 Runtime Cache Writes a month, and
+  `fetch(..., { next: { revalidate } })` writes one entry per distinct URL. On Dec 21 the team hit 75%: per-record
+  (`record_indexable`, added Dec 18), per-artist/label and per-page (/public-domain) calls were each cached, and
+  crawlers on the new domain visit thousands of those pages. Rule: only calls with one shared URL may use `revalidate`
+  (today just `filter_options`, hourly); everything per record/name/page uses `cache: "no-store"`. Enforced by
+  `src/lib/test-cache-rule.ts` (runs in CI with the other src/lib tests).
 - **Search** (`src/lib/seo.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`): only the live production site
   (`VERCEL_ENV === "production"`) is indexed; preview builds and local dev are closed (`noindex` plus a
   disallow-all robots.txt). `robots.ts` allows the site and points to `/sitemap.xml`, and blocks account, admin,

@@ -17,7 +17,7 @@ function walk(dir: string): string[] {
 for (const file of walk("src")) {
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
-    if (!/next:\s*\{\s*revalidate/.test(line)) return;
+    if (/^\s*(\/\/|\*)/.test(line) || !/next:\s*\{\s*revalidate/.test(line)) return; // skip comments
     const call = line.match(/rest\("([^"]+)"/)?.[1] ?? "?";
     const key = `${file.replace(/\\/g, "/")}:${call}`;
     if (!ALLOWED.has(key)) {
